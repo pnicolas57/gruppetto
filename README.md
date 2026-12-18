@@ -30,9 +30,10 @@ Dans le navigateur, le Kickr et la ceinture sont simulés. Depuis la console :
 
 ## Publier une version
 
-1. Ajouter une section `## vX.Y.Z` dans `CHANGELOG.md`.
-2. `git tag vX.Y.Z && git push origin vX.Y.Z`
-3. Le workflow construit l'APK signé et crée la release ; la tablette la propose dans **Réglages → Rechercher une mise à jour**.
+1. Ajouter **en tête** de `CHANGELOG.md` une section `## vX.Y.Z` décrivant les changements.
+2. Pousser ce commit sur `main`.
+3. Si cette version n'est pas encore publiée, le workflow construit l'APK signé, crée le tag et la release ;
+   la tablette la propose dans **Réglages → Rechercher une mise à jour**. Sinon, il construit seulement un APK de contrôle.
 
 Secrets GitHub Actions requis : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 Ne jamais perdre la clé de signature : sans elle, une mise à jour impose de désinstaller l'appli.

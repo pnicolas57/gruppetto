@@ -1,5 +1,11 @@
 name: App tablette (APK)
 
+# Publication d'une version :
+# ajouter en tête de CHANGELOG.md une section « ## vX.Y.Z » et la pousser sur main.
+# Si cette version n'est pas encore publiée, le workflow construit l'APK signé,
+# crée le tag et la GitHub Release. Sinon il construit seulement un APK de contrôle.
+# (Un tag vX.Y.Z poussé à la main publie aussi la version correspondante.)
+
 on:
   push:
     branches: [main]
@@ -36,6 +42,43 @@ jobs:
 
       # Le SDK Android est déjà installé sur les runners ubuntu (ANDROID_HOME).
 
+      - name: Version à publier
+        id: version
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            TAG="$GITHUB_REF_NAME"
+          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            # Première section « ## vX.Y.Z » du CHANGELOG.
+            TAG=$(grep -m1 -oE '^## v[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | sed 's/^## //')
+          else
+            TAG=""
+          fi
+
+          RELEASE=false
+          if [ -n "$TAG" ]; then
+            if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
+              echo "La version $TAG est déjà publiée : APK de contrôle seulement."
+            elif [ "$HAS_KEYSTORE" != "true" ]; then
+              echo "::warning::Version $TAG non publiée : secrets de signature absents (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS). Ajoute-les puis relance ce workflow."
+            else
+              RELEASE=true
+            fi
+          fi
+
+          VERSION="${TAG#v}"
+          if [ "$RELEASE" = true ]; then
+            IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
+            echo "code=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+          echo "Tag : ${TAG:-aucun} — publication : $RELEASE"
+
       - name: Dépendances
         run: npm ci
 
@@ -51,46 +94,29 @@ jobs:
       - name: Synchronisation Capacitor
         run: npx cap sync android
 
-      # --- Branche / PR : APK de contrôle (non signé pour la diffusion) ---
+      # --- Pas de publication : APK de contrôle (signé avec une clé de debug) ---
       - name: APK debug
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.version.outputs.release != 'true'
         working-directory: frontend/android
         run: ./gradlew --no-daemon assembleDebug
 
       - name: Artefact debug
-        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        if: steps.version.outputs.release != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: gruppetto-debug
           path: frontend/android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
-      # --- Tag vX.Y.Z : APK signé + GitHub Release ---
-      - name: Version
-        if: startsWith(github.ref, 'refs/tags/v')
-        id: version
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#v}"
-          IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
-          CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "code=$CODE" >> "$GITHUB_OUTPUT"
-
+      # --- Publication : APK signé + tag + GitHub Release ---
       - name: Clé de signature
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::Secrets de signature absents. Ajoute ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD et ANDROID_KEY_ALIAS dans Settings > Secrets and variables > Actions, puis relance ce job."
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/gruppetto-release.jks"
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/gruppetto-release.jks"
 
       - name: APK signé
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         working-directory: frontend/android
         env:
           GRUPPETTO_KEYSTORE_PATH: ${{ runner.temp }}/gruppetto-release.jks
@@ -104,10 +130,10 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/gruppetto-${{ steps.version.outputs.tag }}.apk"
 
       - name: Notes de version
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         working-directory: .
         run: |
-          # Section du CHANGELOG correspondant au tag (de « ## vX.Y.Z » au titre suivant).
+          # Section du CHANGELOG correspondant à la version (de « ## vX.Y.Z » au titre suivant).
           awk -v tag="## ${{ steps.version.outputs.tag }}" '
             index($0, tag) == 1 { on = 1; next }
             on && /^## / { exit }
@@ -117,19 +143,20 @@ jobs:
           cat "$RUNNER_TEMP/notes.md"
 
       - name: GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.release == 'true'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.version.outputs.tag }}"
           APK="$RUNNER_TEMP/gruppetto-$TAG.apk"
+          TITLE="Gruppetto ${{ steps.version.outputs.version }}"
           if gh release view "$TAG" > /dev/null 2>&1; then
-            # Release créée à la main depuis GitHub : on y ajoute l'APK et les notes.
+            # Release déjà créée (à la main ou par un essai précédent) : on la complète.
             gh release upload "$TAG" "$APK" --clobber
-            gh release edit "$TAG" --title "Gruppetto ${{ steps.version.outputs.version }}" --notes-file "$RUNNER_TEMP/notes.md"
+            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$TAG" "$APK" \
-              --title "Gruppetto ${{ steps.version.outputs.version }}" \
-              --notes-file "$RUNNER_TEMP/notes.md"
+            # Crée aussi le tag sur le commit construit.
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" \
+              --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
           fi
