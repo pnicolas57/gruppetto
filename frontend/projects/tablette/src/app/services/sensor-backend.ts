@@ -57,9 +57,15 @@ export class BleBackend implements SensorBackend {
 
   async scan(kind: SensorKind, onFound: (d: FoundDevice) => void): Promise<void> {
     await this.init();
-    await BleClient.requestLEScan({ services: [serviceFor(kind)], allowDuplicates: false }, (r) =>
-      onFound({ id: r.device.deviceId, name: r.localName || r.device.name || 'Appareil sans nom', rssi: r.rssi }),
-    );
+    // Ceinture : filtrée sur le service Heart Rate. Trainer : certains firmwares du Kickr n'annoncent pas
+    // le service FTMS dans leur publicité, on accepte donc aussi les appareils nommés KICKR / Wahoo.
+    const options = kind === 'hr' ? { services: [HR_SERVICE] } : {};
+    await BleClient.requestLEScan({ ...options, allowDuplicates: false }, (r) => {
+      const name = r.localName || r.device.name || '';
+      const ftms = (r.uuids ?? []).some((u) => u.toLowerCase() === serviceFor(kind));
+      if (kind === 'trainer' && !ftms && !/kickr|wahoo/i.test(name)) return;
+      onFound({ id: r.device.deviceId, name: name || 'Appareil sans nom', rssi: r.rssi });
+    });
   }
 
   async stopScan(): Promise<void> {
