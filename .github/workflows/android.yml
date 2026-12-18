@@ -127,7 +127,8 @@ jobs:
           ./gradlew --no-daemon assembleRelease \
             -PappVersionName=${{ steps.version.outputs.version }} \
             -PappVersionCode=${{ steps.version.outputs.code }}
-          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/gruppetto-${{ steps.version.outputs.tag }}.apk"
+          # Nom fixe : https://github.com/pnicolas57/gruppetto/releases/latest/download/gruppetto.apk
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/gruppetto.apk"
 
       - name: Notes de version
         if: steps.version.outputs.release == 'true'
@@ -149,7 +150,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ steps.version.outputs.tag }}"
-          APK="$RUNNER_TEMP/gruppetto-$TAG.apk"
+          APK="$RUNNER_TEMP/gruppetto.apk"
           TITLE="Gruppetto ${{ steps.version.outputs.version }}"
           if gh release view "$TAG" > /dev/null 2>&1; then
             # Release déjà créée (à la main ou par un essai précédent) : on la complète.

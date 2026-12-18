@@ -40,6 +40,7 @@ Ne jamais perdre la clé de signature : sans elle, une mise à jour impose de d�
 
 ## Première installation sur la tablette
 
-1. Sur la tablette, ouvrir la page de la dernière release et télécharger `gruppetto-vX.Y.Z.apk`.
+1. Sur la tablette, ouvrir https://github.com/pnicolas57/gruppetto/releases/latest/download/gruppetto.apk
+   (toujours la dernière version).
 2. Ouvrir le fichier, autoriser le navigateur à installer des applications inconnues, installer.
 3. Au premier lancement, autoriser l'accès aux « appareils à proximité » (Bluetooth).
