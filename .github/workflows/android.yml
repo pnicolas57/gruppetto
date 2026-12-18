@@ -34,7 +34,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # Le SDK Android est déjà installé sur les runners ubuntu (ANDROID_HOME).
 
       - name: Dépendances
         run: npm ci
