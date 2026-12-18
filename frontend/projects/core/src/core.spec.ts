@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ErgReleaseGuard,
+  LowCadenceDetector,
+  RAMP_TEST,
+  SessionPoint,
+  TEST_20MIN,
+  WORKOUTS,
+  bestAverage,
+  compareVersions,
+  computeFtpTest,
+  estimateStartingFtp,
+  exportSessionForClaude,
+  formatDuration,
+  ftmsCommands,
+  nextAfterTest,
+  normalizedPower,
+  parseControlPointResponse,
+  parseHeartRate,
+  parseIndoorBikeData,
+  segmentTarget,
+  summarize,
+  trainingStressScore,
+  workoutDuration,
+  zoneFor,
+} from './index';
+
+const view = (...b: number[]) => new DataView(new Uint8Array(b).buffer);
+
+function points(powers: number[], seg = 0, cadence = 85): SessionPoint[] {
+  return powers.map((p, t) => ({ t, power: p, cadence, hr: 120, target: p, seg }));
+}
+
+describe('bibliothèque de séances', () => {
+  it('ne contient que des séances de 20 à 30 minutes', () => {
+    for (const w of WORKOUTS) {
+      const min = workoutDuration(w) / 60;
+      expect(min, w.id).toBeGreaterThanOrEqual(20);
+      expect(min, w.id).toBeLessThanOrEqual(30);
+    }
+  });
+
+  it("ne dépasse jamais 75 % de la FTP", () => {
+    for (const w of WORKOUTS) {
+      for (const s of w.segments) expect(Math.max(s.start, s.end ?? 0), w.id).toBeLessThanOrEqual(0.75);
+    }
+  });
+
+  it('a des identifiants uniques', () => {
+    expect(new Set(WORKOUTS.map((w) => w.id)).size).toBe(WORKOUTS.length);
+  });
+});
+
+describe('cibles', () => {
+  it('calcule une cible en % de FTP avec intensité', () => {
+    expect(segmentTarget({ durationSec: 60, start: 0.6, kind: 'steady', label: '' }, 10, 200)).toBe(120);
+    expect(segmentTarget({ durationSec: 60, start: 0.6, kind: 'steady', label: '' }, 10, 200, 0.95)).toBe(114);
+  });
+
+  it('interpole une progression', () => {
+    const seg = { durationSec: 100, start: 0.4, end: 0.6, kind: 'warmup' as const, label: '' };
+    expect(segmentTarget(seg, 0, 100)).toBe(40);
+    expect(segmentTarget(seg, 50, 100)).toBe(50);
+    expect(segmentTarget(seg, 100, 100)).toBe(60);
+  });
+
+  it('utilise des watts absolus pour la rampe, sans intensité', () => {
+    const palier3 = RAMP_TEST.segments[3];
+    expect(segmentTarget(palier3, 0, 150, 0.9)).toBe(140);
+  });
+
+  it('renvoie null en mode libre', () => {
+    const free = TEST_20MIN.segments.find((s) => s.mode === 'free')!;
+    expect(segmentTarget(free, 0, 150)).toBeNull();
+  });
+
+  it('saute au retour au calme à la fin du test', () => {
+    const idx = nextAfterTest(RAMP_TEST, 5);
+    expect(RAMP_TEST.segments[idx].kind).toBe('cooldown');
+  });
+});
+
+describe('détecteurs', () => {
+  it('arrête la rampe après 10 s sous 50 rpm', () => {
+    const d = new LowCadenceDetector(50, 10);
+    expect(d.update(0, 45)).toBe(false);
+    expect(d.update(5, 40)).toBe(false);
+    expect(d.update(6, 60)).toBe(false);
+    expect(d.update(7, 40)).toBe(false);
+    expect(d.update(17, 40)).toBe(true);
+  });
+
+  it('relâche et rétablit le mode ERG selon la cadence', () => {
+    const g = new ErgReleaseGuard();
+    expect(g.update(0, 80)).toBe(false);
+    expect(g.update(1, 30)).toBe(false);
+    expect(g.update(3, 30)).toBe(true);
+    expect(g.isReleased).toBe(true);
+    expect(g.update(4, 55)).toBe(false);
+    expect(g.update(6, 55)).toBe(true);
+    expect(g.isReleased).toBe(false);
+  });
+});
+
+describe('métriques', () => {
+  it('puissance normalisée = moyenne pour un effort constant', () => {
+    expect(Math.round(normalizedPower(Array(600).fill(150)))).toBe(150);
+  });
+
+  it('puissance normalisée > moyenne pour un effort variable', () => {
+    const p = Array.from({ length: 600 }, (_, i) => (Math.floor(i / 60) % 2 ? 250 : 100));
+    expect(normalizedPower(p)).toBeGreaterThan(175);
+  });
+
+  it('TSS = 100 pour 1 h à la FTP', () => {
+    expect(Math.round(trainingStressScore(3600, 200, 200))).toBe(100);
+  });
+
+  it('meilleure moyenne glissante', () => {
+    expect(bestAverage([100, 100, 300, 300, 100], 2)).toBe(300);
+    expect(bestAverage([100], 60)).toBe(0);
+  });
+
+  it('zones', () => {
+    expect(zoneFor(50, 100).zone).toBe(1);
+    expect(zoneFor(60, 100).zone).toBe(2);
+    expect(zoneFor(100, 100).zone).toBe(4);
+    expect(zoneFor(200, 100).zone).toBe(7);
+  });
+
+  it('résumé de séance', () => {
+    const s = summarize(points(Array(1200).fill(100)), 160);
+    expect(s.durationSec).toBe(1200);
+    expect(s.avgPower).toBe(100);
+    expect(s.normalizedPower).toBe(100);
+    expect(s.avgCadence).toBe(85);
+    expect(s.zones.reduce((a, z) => a + z.seconds, 0)).toBe(1200);
+    expect(s.zones[1].seconds).toBe(1200);
+  });
+
+  it('FTP de départ prudente', () => {
+    expect(estimateStartingFtp(null)).toBe(120);
+    expect(estimateStartingFtp(100)).toBe(140);
+  });
+});
+
+describe('tests FTP', () => {
+  it('rampe : meilleure minute × 0,75', () => {
+    // Échauffement (segment 0) puis 3 paliers de 60 s : 100, 120, 140 W.
+    const pts: SessionPoint[] = [
+      ...points(Array(600).fill(70), 0),
+      ...points(Array(60).fill(100), 1),
+      ...points(Array(60).fill(120), 2),
+      ...points(Array(60).fill(140), 3),
+    ].map((p, t) => ({ ...p, t }));
+    const r = computeFtpTest(RAMP_TEST, pts)!;
+    expect(r.measured).toBe(140);
+    expect(r.ftp).toBe(105);
+    expect(r.valid).toBe(true);
+  });
+
+  it('rampe trop courte = non valide', () => {
+    expect(computeFtpTest(RAMP_TEST, points(Array(60).fill(100), 1))!.valid).toBe(false);
+  });
+
+  it('20 min : moyenne × 0,95', () => {
+    const testSeg = TEST_20MIN.segments.findIndex((s) => s.kind === 'test');
+    const r = computeFtpTest(TEST_20MIN, points(Array(1200).fill(200), testSeg))!;
+    expect(r.ftp).toBe(190);
+    expect(r.valid).toBe(true);
+  });
+});
+
+describe('FTMS', () => {
+  it('décode Indoor Bike Data (vitesse, cadence, puissance)', () => {
+    // flags = 0x0044 : cadence (bit 2) + puissance (bit 6), vitesse présente (bit 0 à 0)
+    const d = parseIndoorBikeData(view(0x44, 0x00, 0xc4, 0x09, 0xaa, 0x00, 0x96, 0x00));
+    expect(d.speedKmh).toBe(25);
+    expect(d.cadence).toBe(85);
+    expect(d.power).toBe(150);
+  });
+
+  it('décode la fréquence cardiaque 8 et 16 bits', () => {
+    expect(parseHeartRate(view(0x00, 0x8c))).toBe(140);
+    expect(parseHeartRate(view(0x01, 0x2c, 0x01))).toBe(300);
+  });
+
+  it('encode les commandes', () => {
+    const p = ftmsCommands.setTargetPower(150);
+    expect([p.getUint8(0), p.getInt16(1, true)]).toEqual([0x05, 150]);
+    const s = ftmsCommands.setSimulation(2.5);
+    expect(s.getUint8(0)).toBe(0x11);
+    expect(s.getInt16(3, true)).toBe(250);
+    expect(s.getUint8(5)).toBe(40);
+    expect(s.getUint8(6)).toBe(51);
+  });
+
+  it('décode une réponse du point de contrôle', () => {
+    expect(parseControlPointResponse(view(0x80, 0x05, 0x01))).toEqual({ requestOpCode: 5, result: 1 });
+    expect(parseControlPointResponse(view(0x05, 0x01))).toBeNull();
+  });
+});
+
+describe('divers', () => {
+  it('formate les durées', () => {
+    expect(formatDuration(65)).toBe('1:05');
+    expect(formatDuration(3725)).toBe('1:02:05');
+  });
+
+  it('compare les versions', () => {
+    expect(compareVersions('v0.2.0', '0.1.9')).toBeGreaterThan(0);
+    expect(compareVersions('v1.0.0', 'v1.0.0')).toBe(0);
+    expect(compareVersions('v1.0.0', 'v1.0.10')).toBeLessThan(0);
+  });
+
+  it("produit un export lisible pour Claude", () => {
+    const summary = summarize(points(Array(1500).fill(80)), 130);
+    const text = exportSessionForClaude(
+      {
+        id: 'x',
+        startedAt: '2026-12-18T18:00:00Z',
+        endedAt: null,
+        workoutId: 'endurance-douce-25',
+        workoutName: 'Endurance douce',
+        category: 'seance',
+        ftp: 130,
+        weightKg: 95,
+        status: 'done',
+        summary,
+        testResult: null,
+        feeling: 2,
+        note: 'Bonnes jambes',
+        intensity: 0.95,
+        syncStatus: 'local',
+      },
+      { previousWeek: [], ftp30DaysAgo: 120 },
+    );
+    expect(text).toContain('FTP utilisée : 130 W');
+    expect(text).toContain('Sensation : 2/5 (Facile)');
+    expect(text).toContain('Intensité ajustée pendant la séance : -5 %');
+    expect(text).toContain('120 W → 130 W (+10 W)');
+  });
+});

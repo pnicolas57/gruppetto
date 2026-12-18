@@ -1,0 +1,76 @@
+import { Session } from './model';
+import { feelingLabel, formatDateTime, formatDecimal, formatDuration } from './format';
+import { ZONES } from './zones';
+
+export interface ExportContext {
+  /** Séances terminées des 7 jours précédant celle-ci (pour les tendances). */
+  previousWeek: Session[];
+  /** FTP en vigueur 30 jours plus tôt, si connue. */
+  ftp30DaysAgo: number | null;
+}
+
+/** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude. */
+export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
+  const lines: string[] = [];
+  const sum = s.summary;
+  lines.push(`Séance Gruppetto du ${formatDateTime(s.startedAt)}`);
+  lines.push(`Type : ${s.workoutName}${s.category === 'test' ? ' (test FTP)' : ''}`);
+
+  const wkg = s.weightKg ? ` — ${formatDecimal(s.ftp / s.weightKg)} W/kg pour ${s.weightKg} kg` : '';
+  lines.push(`FTP utilisée : ${s.ftp} W${wkg}`);
+
+  if (sum) {
+    lines.push(`Durée : ${formatDuration(sum.durationSec)}`);
+    lines.push(
+      `Puissance : moyenne ${sum.avgPower} W, normalisée ${sum.normalizedPower} W, max ${sum.maxPower} W`,
+    );
+    lines.push(
+      `IF : ${formatDecimal(sum.intensityFactor)} — TSS : ${sum.tss} — Travail : ${sum.workKj} kJ`,
+    );
+    lines.push(`Cadence moyenne : ${sum.avgCadence !== null ? `${sum.avgCadence} rpm` : 'non mesurée'}`);
+    lines.push(
+      sum.avgHr !== null
+        ? `Fréquence cardiaque : moyenne ${sum.avgHr} bpm, max ${sum.maxHr} bpm`
+        : 'Fréquence cardiaque : non mesurée',
+    );
+    const zones = sum.zones
+      .filter((z) => z.seconds > 0)
+      .map((z) => `Z${z.zone} ${ZONES[z.zone - 1].name} ${formatDuration(z.seconds)}`)
+      .join(' · ');
+    lines.push(`Temps par zone : ${zones || 'aucune donnée'}`);
+  }
+
+  if (Math.abs(s.intensity - 1) > 0.001) {
+    const pct = Math.round((s.intensity - 1) * 100);
+    lines.push(`Intensité ajustée pendant la séance : ${pct > 0 ? '+' : ''}${pct} %`);
+  }
+
+  if (s.testResult) {
+    const t = s.testResult;
+    const what = t.type === 'rampe' ? 'meilleure minute' : 'moyenne des 20 min';
+    lines.push(
+      `Résultat du test : ${what} ${t.measured} W → FTP ${t.ftp} W${t.valid ? '' : ` (non retenu : ${t.reason ?? ''})`}`,
+    );
+  }
+
+  lines.push(`Sensation : ${s.feeling ? `${s.feeling}/5 (${feelingLabel(s.feeling)})` : 'non renseignée'}`);
+  if (s.note.trim()) lines.push(`Note : ${s.note.trim()}`);
+
+  const week = ctx.previousWeek.filter((p) => p.summary);
+  const weekTss = week.reduce((a, p) => a + (p.summary?.tss ?? 0), 0);
+  const weekSec = week.reduce((a, p) => a + (p.summary?.durationSec ?? 0), 0);
+  lines.push('');
+  lines.push('Tendances :');
+  lines.push(
+    `- 7 jours précédents : ${week.length} séance(s), ${formatDuration(weekSec)} au total, TSS cumulé ${weekTss}`,
+  );
+  if (ctx.ftp30DaysAgo !== null && ctx.ftp30DaysAgo !== s.ftp) {
+    const diff = s.ftp - ctx.ftp30DaysAgo;
+    lines.push(`- FTP sur 30 jours : ${ctx.ftp30DaysAgo} W → ${s.ftp} W (${diff > 0 ? '+' : ''}${diff} W)`);
+  }
+  lines.push('');
+  lines.push(
+    "Contexte : je reprends le vélo sur home trainer (Wahoo Kickr Core), je suis hors de forme et en surpoids, je veux progresser sans me décourager. Analyse cette séance et dis-moi comment ajuster les suivantes.",
+  );
+  return lines.join('\n');
+}

@@ -1,0 +1,317 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { formatDuration, zoneFor } from '@gruppetto/core';
+import { DataService } from '../services/data.service';
+import { PlayerService } from '../services/player.service';
+import { SensorsService } from '../services/sensors.service';
+import { WorkoutProfile } from '../shared/workout-profile';
+
+/** Écran d'effort, commun aux séances, aux tests et à la sortie libre. */
+@Component({
+  selector: 'app-ride',
+  imports: [WorkoutProfile],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (player.workout(); as w) {
+      <div class="ride">
+        <!-- Alertes -->
+        @if (sensors.trainerState() !== 'connecte') {
+          <div class="alert danger">Kickr déconnecté — reconnexion en cours… le chrono continue.</div>
+        } @else if (player.status() === 'waiting') {
+          <div class="alert go">Commence à pédaler pour démarrer</div>
+        } @else if (player.status() === 'paused') {
+          <div class="alert">En pause</div>
+        } @else if (player.ergReleased() && !freeSegment()) {
+          <div class="alert">Cadence trop basse : la consigne est relâchée. Repédale au-dessus de 50 rpm.</div>
+        }
+
+        <section class="top">
+          <div class="panel seg">
+            <div class="seg-label">{{ player.segment()?.label }}</div>
+            @if (!player.isFreeRide()) {
+              <div class="seg-time num">{{ fmt(player.segRemaining()) }}</div>
+            }
+            @if (nextLabel(); as n) {
+              <div class="next muted">Ensuite : {{ n }}</div>
+            }
+          </div>
+          <div class="panel total">
+            <div class="muted">{{ w.name }}</div>
+            <div class="total-time num">{{ fmt(player.elapsed()) }}</div>
+            @if (!player.isFreeRide() && w.testType !== 'rampe') {
+              <div class="muted num">reste {{ fmt(remaining()) }}</div>
+            }
+          </div>
+        </section>
+
+        <section class="metrics">
+          <div class="panel power" [style.border-color]="zoneColor()">
+            <div class="label">Puissance</div>
+            <div class="big num" [class.off]="offTarget()">{{ sensors.power3s() ?? '—' }}</div>
+            <div class="unit">W</div>
+          </div>
+          <div class="panel">
+            <div class="label">{{ freeSegment() ? 'Effort libre' : 'Consigne' }}</div>
+            @if (freeSegment()) {
+              <div class="mid">à fond</div>
+              <div class="unit">dose avec les vitesses</div>
+            } @else {
+              <div class="mid num">{{ player.target() ?? '—' }}</div>
+              <div class="unit">W</div>
+            }
+          </div>
+          <div class="panel">
+            <div class="label">Cadence</div>
+            <div class="mid num">{{ sensors.cadence() ?? '—' }}</div>
+            <div class="unit">
+              rpm
+              @if (player.segment()?.cadence; as c) {
+                <span class="cad-target" [class.ok]="cadenceOk()">cible {{ c }}</span>
+              }
+            </div>
+          </div>
+          <div class="panel">
+            <div class="label">Cardio</div>
+            <div class="mid num">{{ sensors.heartRate() ?? '—' }}</div>
+            <div class="unit">bpm</div>
+          </div>
+        </section>
+
+        @if (!player.isFreeRide()) {
+          <app-workout-profile
+            [workout]="w"
+            [ftp]="player.ftp()"
+            [intensity]="player.intensity()"
+            [position]="profilePosition()"
+            [maxSegments]="rampShown()"
+            [height]="80"
+          />
+        }
+
+        <section class="controls">
+          @if (player.status() === 'paused') {
+            <button class="btn primary" (click)="player.resume()">Reprendre</button>
+          } @else {
+            <button class="btn" (click)="player.pause()" [disabled]="player.status() !== 'running'">Pause</button>
+          }
+
+          @if (player.isFreeRide()) {
+            <div class="adjust">
+              <button class="btn" (click)="player.adjustWatts(-10)">−10 W</button>
+              <span class="num">{{ player.manualWatts() }} W</span>
+              <button class="btn" (click)="player.adjustWatts(10)">+10 W</button>
+            </div>
+          } @else if (!player.isTest()) {
+            <div class="adjust">
+              <button class="btn" (click)="player.adjustIntensity(-0.05)">−5 %</button>
+              <span class="num">{{ intensityPct() }} %</span>
+              <button class="btn" (click)="player.adjustIntensity(0.05)">+5 %</button>
+            </div>
+          } @else {
+            <span class="spacer"></span>
+          }
+
+          @if (!player.isFreeRide()) {
+            <button class="btn" (click)="player.skip()" [disabled]="player.status() === 'waiting'">
+              {{ player.inTestBlock() ? 'Fin du test' : 'Intervalle suivant' }}
+            </button>
+          }
+          <button class="btn danger" (click)="stop()">
+            {{ confirmStop() ? 'Toucher encore pour arrêter' : 'Arrêter' }}
+          </button>
+        </section>
+      </div>
+    }
+  `,
+  styles: `
+    .ride {
+      height: 100vh;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .alert {
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 22px;
+      font-weight: 600;
+      text-align: center;
+      background: #2a2412;
+      color: #f6e3a1;
+    }
+    .alert.danger {
+      background: #5a1414;
+      color: #fff;
+    }
+    .alert.go {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+    .top {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 14px;
+    }
+    .seg-label {
+      font-size: 30px;
+      font-weight: 600;
+    }
+    .seg-time {
+      font-size: 88px;
+      font-weight: 700;
+      line-height: 1;
+      margin-top: 4px;
+    }
+    .next {
+      margin-top: 6px;
+      font-size: 20px;
+    }
+    .total {
+      text-align: right;
+    }
+    .total-time {
+      font-size: 56px;
+      font-weight: 600;
+    }
+    .metrics {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr 1fr;
+      gap: 14px;
+      min-height: 0;
+    }
+    .metrics .panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      border: 4px solid transparent;
+    }
+    .label {
+      color: var(--muted);
+      font-size: 22px;
+    }
+    .big {
+      font-size: 150px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .big.off {
+      color: var(--warn);
+    }
+    .mid {
+      font-size: 84px;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+    .unit {
+      color: var(--muted);
+      font-size: 22px;
+    }
+    .cad-target {
+      margin-left: 8px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #3a2a12;
+      color: #f6c27a;
+    }
+    .cad-target.ok {
+      background: #13301f;
+      color: #bdf5cf;
+    }
+    .controls {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    .controls .btn {
+      min-height: 72px;
+      font-size: 22px;
+      min-width: 150px;
+    }
+    .adjust {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .adjust .btn {
+      min-width: 120px;
+    }
+    .spacer {
+      flex: 1;
+    }
+  `,
+})
+export class RidePage implements OnInit {
+  readonly player = inject(PlayerService);
+  readonly sensors = inject(SensorsService);
+  private readonly data = inject(DataService);
+  private readonly router = inject(Router);
+
+  readonly confirmStop = signal(false);
+  private confirmTimer: ReturnType<typeof setTimeout> | null = null;
+
+  readonly fmt = formatDuration;
+
+  readonly freeSegment = computed(() => this.player.segment()?.mode === 'free');
+  readonly remaining = computed(() => Math.max(0, this.player.totalDuration() - this.player.position()));
+  readonly intensityPct = computed(() => Math.round(this.player.intensity() * 100));
+
+  readonly zoneColor = computed(() => {
+    const p = this.sensors.power3s();
+    return p === null ? 'transparent' : zoneFor(p, this.player.ftp()).color;
+  });
+
+  /** Puissance trop loin de la consigne (> 15 %) : chiffre en jaune. */
+  readonly offTarget = computed(() => {
+    const p = this.sensors.power3s();
+    const t = this.player.target();
+    if (p === null || t === null || this.freeSegment() || this.player.status() !== 'running') return false;
+    return Math.abs(p - t) > Math.max(15, t * 0.15);
+  });
+
+  readonly cadenceOk = computed(() => {
+    const c = this.sensors.cadence();
+    const t = this.player.segment()?.cadence;
+    return c !== null && t !== undefined && Math.abs(c - t) <= 5;
+  });
+
+  readonly nextLabel = computed(() => {
+    const n = this.player.nextSegment();
+    if (!n || this.player.isFreeRide()) return null;
+    if (n.mode === 'free') return n.label;
+    const w = n.unit === 'watts' ? n.start : Math.round(n.start * this.player.ftp() * this.player.intensity());
+    return `${n.label} — ${w} W`;
+  });
+
+  /** Rampe : on affiche les paliers jusqu'à 3 au-delà du palier courant. */
+  readonly rampShown = computed(() =>
+    this.player.workout()?.testType === 'rampe' ? Math.max(12, this.player.segIndex() + 3) : null,
+  );
+
+  readonly profilePosition = computed(() => {
+    const w = this.player.workout();
+    if (w?.testType === 'rampe' && this.player.segment()?.kind === 'cooldown') return null;
+    return this.player.position();
+  });
+
+  ngOnInit(): void {
+    if (!this.player.active) void this.router.navigateByUrl('/');
+  }
+
+  stop(): void {
+    if (!this.confirmStop()) {
+      this.confirmStop.set(true);
+      this.confirmTimer = setTimeout(() => this.confirmStop.set(false), 3000);
+      return;
+    }
+    if (this.confirmTimer) clearTimeout(this.confirmTimer);
+    this.confirmStop.set(false);
+    void this.player.stop();
+  }
+}

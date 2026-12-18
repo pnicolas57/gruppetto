@@ -1,0 +1,239 @@
+import { Capacitor } from '@capacitor/core';
+import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
+import { FtpEntry, Session, SessionPoint } from '@gruppetto/core';
+
+export interface BackupData {
+  app: 'gruppetto';
+  format: 1;
+  exportedAt: string;
+  settings: Record<string, string>;
+  ftpHistory: FtpEntry[];
+  sessions: { session: Session; points: SessionPoint[] }[];
+}
+
+/** Stockage local. SQLite sur la tablette, localStorage dans un navigateur (développement). */
+export interface StorageBackend {
+  init(): Promise<void>;
+  getSettings(): Promise<Record<string, string>>;
+  setSetting(key: string, value: string): Promise<void>;
+  saveSession(s: Session): Promise<void>;
+  appendPoints(sessionId: string, points: SessionPoint[]): Promise<void>;
+  getPoints(sessionId: string): Promise<SessionPoint[]>;
+  listSessions(): Promise<Session[]>;
+  getSession(id: string): Promise<Session | null>;
+  deleteSession(id: string): Promise<void>;
+  addFtp(entry: FtpEntry): Promise<void>;
+  listFtp(): Promise<FtpEntry[]>;
+  clearAll(): Promise<void>;
+}
+
+const SCHEMA = `
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY NOT NULL, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY NOT NULL,
+  started_at TEXT NOT NULL,
+  status TEXT NOT NULL,
+  sync_status TEXT NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_started ON sessions (started_at);
+CREATE TABLE IF NOT EXISTS points (
+  session_id TEXT NOT NULL,
+  t INTEGER NOT NULL,
+  power INTEGER,
+  cadence INTEGER,
+  hr INTEGER,
+  target INTEGER,
+  seg INTEGER NOT NULL,
+  PRIMARY KEY (session_id, t)
+);
+CREATE TABLE IF NOT EXISTS ftp_history (
+  id TEXT PRIMARY KEY NOT NULL,
+  date TEXT NOT NULL,
+  ftp INTEGER NOT NULL,
+  source TEXT NOT NULL
+);
+`;
+
+export class SqliteStorage implements StorageBackend {
+  private db!: SQLiteDBConnection;
+
+  async init(): Promise<void> {
+    const sqlite = new SQLiteConnection(CapacitorSQLite);
+    const consistent = (await sqlite.checkConnectionsConsistency()).result;
+    const exists = (await sqlite.isConnection('gruppetto', false)).result;
+    this.db =
+      consistent && exists
+        ? await sqlite.retrieveConnection('gruppetto', false)
+        : await sqlite.createConnection('gruppetto', false, 'no-encryption', 1, false);
+    await this.db.open();
+    await this.db.execute(SCHEMA);
+  }
+
+  async getSettings(): Promise<Record<string, string>> {
+    const rows = (await this.db.query('SELECT key, value FROM settings')).values ?? [];
+    return Object.fromEntries(rows.map((r) => [r.key, r.value]));
+  }
+
+  async setSetting(key: string, value: string): Promise<void> {
+    await this.db.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, value]);
+  }
+
+  async saveSession(s: Session): Promise<void> {
+    await this.db.run(
+      'INSERT OR REPLACE INTO sessions (id, started_at, status, sync_status, data) VALUES (?, ?, ?, ?, ?)',
+      [s.id, s.startedAt, s.status, s.syncStatus, JSON.stringify(s)],
+    );
+  }
+
+  async appendPoints(sessionId: string, points: SessionPoint[]): Promise<void> {
+    if (!points.length) return;
+    await this.db.executeSet(
+      points.map((p) => ({
+        statement:
+          'INSERT OR REPLACE INTO points (session_id, t, power, cadence, hr, target, seg) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        values: [sessionId, p.t, p.power, p.cadence, p.hr, p.target, p.seg],
+      })),
+      true,
+    );
+  }
+
+  async getPoints(sessionId: string): Promise<SessionPoint[]> {
+    const rows =
+      (
+        await this.db.query(
+          'SELECT t, power, cadence, hr, target, seg FROM points WHERE session_id = ? ORDER BY t',
+          [sessionId],
+        )
+      ).values ?? [];
+    return rows as SessionPoint[];
+  }
+
+  async listSessions(): Promise<Session[]> {
+    const rows = (await this.db.query('SELECT data FROM sessions ORDER BY started_at DESC')).values ?? [];
+    return rows.map((r) => JSON.parse(r.data) as Session);
+  }
+
+  async getSession(id: string): Promise<Session | null> {
+    const rows = (await this.db.query('SELECT data FROM sessions WHERE id = ?', [id])).values ?? [];
+    return rows.length ? (JSON.parse(rows[0].data) as Session) : null;
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    await this.db.run('DELETE FROM points WHERE session_id = ?', [id]);
+    await this.db.run('DELETE FROM sessions WHERE id = ?', [id]);
+  }
+
+  async addFtp(e: FtpEntry): Promise<void> {
+    await this.db.run('INSERT OR REPLACE INTO ftp_history (id, date, ftp, source) VALUES (?, ?, ?, ?)', [
+      e.id,
+      e.date,
+      e.ftp,
+      e.source,
+    ]);
+  }
+
+  async listFtp(): Promise<FtpEntry[]> {
+    return ((await this.db.query('SELECT id, date, ftp, source FROM ftp_history ORDER BY date')).values ??
+      []) as FtpEntry[];
+  }
+
+  async clearAll(): Promise<void> {
+    await this.db.execute('DELETE FROM points; DELETE FROM sessions; DELETE FROM ftp_history; DELETE FROM settings;');
+  }
+}
+
+/** Version navigateur, pour développer sans tablette. */
+export class BrowserStorage implements StorageBackend {
+  private key = (k: string) => `gruppetto.${k}`;
+
+  private read<T>(k: string, fallback: T): T {
+    try {
+      const raw = localStorage.getItem(this.key(k));
+      return raw ? (JSON.parse(raw) as T) : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+
+  private write(k: string, v: unknown): void {
+    try {
+      localStorage.setItem(this.key(k), JSON.stringify(v));
+    } catch {
+      /* stockage plein ou indisponible */
+    }
+  }
+
+  async init(): Promise<void> {}
+
+  async getSettings(): Promise<Record<string, string>> {
+    return this.read('settings', {});
+  }
+
+  async setSetting(key: string, value: string): Promise<void> {
+    this.write('settings', { ...(await this.getSettings()), [key]: value });
+  }
+
+  async saveSession(s: Session): Promise<void> {
+    const all = this.read<Session[]>('sessions', []).filter((x) => x.id !== s.id);
+    all.push(s);
+    this.write('sessions', all);
+  }
+
+  async appendPoints(id: string, points: SessionPoint[]): Promise<void> {
+    const existing = this.read<SessionPoint[]>(`points.${id}`, []);
+    const byT = new Map(existing.map((p) => [p.t, p]));
+    points.forEach((p) => byT.set(p.t, p));
+    this.write(
+      `points.${id}`,
+      [...byT.values()].sort((a, b) => a.t - b.t),
+    );
+  }
+
+  async getPoints(id: string): Promise<SessionPoint[]> {
+    return this.read(`points.${id}`, []);
+  }
+
+  async listSessions(): Promise<Session[]> {
+    return this.read<Session[]>('sessions', []).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  }
+
+  async getSession(id: string): Promise<Session | null> {
+    return this.read<Session[]>('sessions', []).find((s) => s.id === id) ?? null;
+  }
+
+  async deleteSession(id: string): Promise<void> {
+    this.write(
+      'sessions',
+      this.read<Session[]>('sessions', []).filter((s) => s.id !== id),
+    );
+    localStorage.removeItem(this.key(`points.${id}`));
+  }
+
+  async addFtp(e: FtpEntry): Promise<void> {
+    const all = this.read<FtpEntry[]>('ftp', []).filter((x) => x.id !== e.id);
+    all.push(e);
+    this.write(
+      'ftp',
+      all.sort((a, b) => a.date.localeCompare(b.date)),
+    );
+  }
+
+  async listFtp(): Promise<FtpEntry[]> {
+    return this.read('ftp', []);
+  }
+
+  async clearAll(): Promise<void> {
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith('gruppetto.'))
+      .forEach((k) => localStorage.removeItem(k));
+  }
+}
+
+export function createStorage(): StorageBackend {
+  return Capacitor.isNativePlatform() ? new SqliteStorage() : new BrowserStorage();
+}
+
+export function newId(): string {
+  return crypto.randomUUID();
+}
