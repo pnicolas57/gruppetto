@@ -122,7 +122,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${{ steps.version.outputs.tag }}" \
-            "$RUNNER_TEMP/gruppetto-${{ steps.version.outputs.tag }}.apk" \
-            --title "Gruppetto ${{ steps.version.outputs.version }}" \
-            --notes-file "$RUNNER_TEMP/notes.md"
+          TAG="${{ steps.version.outputs.tag }}"
+          APK="$RUNNER_TEMP/gruppetto-$TAG.apk"
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            # Release créée à la main depuis GitHub : on y ajoute l'APK et les notes.
+            gh release upload "$TAG" "$APK" --clobber
+            gh release edit "$TAG" --title "Gruppetto ${{ steps.version.outputs.version }}" --notes-file "$RUNNER_TEMP/notes.md"
+          else
+            gh release create "$TAG" "$APK" \
+              --title "Gruppetto ${{ steps.version.outputs.version }}" \
+              --notes-file "$RUNNER_TEMP/notes.md"
+          fi
