@@ -7,6 +7,8 @@ export interface ExportContext {
   previousWeek: Session[];
   /** FTP en vigueur 30 jours plus tôt, si connue. */
   ftp30DaysAgo: number | null;
+  /** Contexte personnel saisi dans les réglages (objectifs, forme, contraintes). */
+  userContext?: string;
 }
 
 /** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude. */
@@ -69,8 +71,10 @@ export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
     lines.push(`- FTP sur 30 jours : ${ctx.ftp30DaysAgo} W → ${s.ftp} W (${diff > 0 ? '+' : ''}${diff} W)`);
   }
   lines.push('');
+  const context = ctx.userContext?.trim();
+  if (context) lines.push(`Contexte : ${context}`);
   lines.push(
-    "Contexte : je reprends le vélo sur home trainer (Wahoo Kickr Core), je suis hors de forme et en surpoids, je veux progresser sans me décourager. Analyse cette séance et dis-moi comment ajuster les suivantes.",
+    'Séance enregistrée avec Gruppetto sur home trainer. Analyse-la et dis-moi comment ajuster les suivantes.',
   );
   return lines.join('\n');
 }

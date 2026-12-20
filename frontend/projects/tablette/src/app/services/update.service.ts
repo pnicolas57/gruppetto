@@ -60,8 +60,11 @@ export class UpdateService {
       const apk = (json.assets as { name: string; browser_download_url: string; size: number }[]).find((a) =>
         a.name.endsWith('.apk'),
       );
+      // Les builds sont publiés dans une release « dev » nommée « Gruppetto 0.9.N » :
+      // la version se lit dans le nom (repli sur le tag pour les anciennes releases vX.Y.Z).
+      const fromName = /(\d+\.\d+\.\d+)/.exec(String(json.name ?? ''));
       const info: ReleaseInfo = {
-        version: String(json.tag_name).replace(/^v/, ''),
+        version: fromName ? fromName[1] : String(json.tag_name).replace(/^v/, ''),
         notes: json.body ?? '',
         apkUrl: apk?.browser_download_url ?? null,
         sizeMb: apk ? Math.round((apk.size / 1024 / 1024) * 10) / 10 : null,

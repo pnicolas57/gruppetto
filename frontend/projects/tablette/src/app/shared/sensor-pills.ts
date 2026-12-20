@@ -10,7 +10,7 @@ import { LinkState, SensorsService } from '../services/sensors.service';
   template: `
     <a class="pills" routerLink="/capteurs">
       <span class="pill" [class]="sensors.trainerState()">
-        <span class="dot"></span>Kickr
+        <span class="dot"></span>Trainer
         @if (sensors.trainerState() === 'connecte' && sensors.power() !== null) {
           <b class="num">{{ sensors.power3s() }} W</b>
         }
@@ -59,6 +59,12 @@ import { LinkState, SensorsService } from '../services/sensors.service';
     @keyframes blink {
       50% {
         opacity: 0.3;
+      }
+    }
+    @media (max-width: 700px) {
+      .pill {
+        padding: 6px 10px;
+        font-size: 14px;
       }
     }
   `,

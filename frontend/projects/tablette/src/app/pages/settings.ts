@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { formatDate } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
+import { DiagnosticsService } from '../services/diagnostics.service';
 import { DeviceService } from '../services/device.service';
 import { UpdateService } from '../services/update.service';
 import { TopBar } from '../shared/top-bar';
@@ -52,7 +53,20 @@ const SOURCE_LABEL: Record<string, string> = {
 
         <section class="panel grid">
           <h2>Capteurs</h2>
-          <a class="btn" routerLink="/capteurs">Gérer le Kickr et la ceinture cardio</a>
+          <a class="btn" routerLink="/capteurs">Gérer le home trainer et la ceinture cardio</a>
+        </section>
+
+        <section class="panel grid">
+          <h2>Contexte pour Claude</h2>
+          <p class="muted small">
+            Ajouté à la fin du résumé « Copier pour Claude » : ta forme, tes objectifs, tes contraintes…
+          </p>
+          <textarea rows="3" #ctx [value]="data.claudeContext()"
+            placeholder="Ex. : je reprends le vélo après une longue pause, objectif 3 séances par semaine."></textarea>
+          <button class="btn" (click)="saveContext(ctx.value)">Enregistrer</button>
+          @if (contextSaved()) {
+            <p class="notice ok">Contexte enregistré.</p>
+          }
         </section>
       </div>
 
@@ -90,6 +104,19 @@ const SOURCE_LABEL: Record<string, string> = {
           @if (update.error(); as err) {
             <p class="notice error">{{ err }}</p>
           }
+        </section>
+
+        <section class="panel grid">
+          <h2>Signaler un problème</h2>
+          <p class="muted small">
+            Décris ce qui s'est passé, puis envoie le rapport (il contient la version, l'appareil, l'état des
+            capteurs et les derniers événements, mais aucune séance).
+          </p>
+          <textarea rows="3" #problem placeholder="Ex. : le home trainer s'est déconnecté au milieu de la séance Paliers."></textarea>
+          <div class="row wrap-row">
+            <button class="btn" (click)="copyReport(problem.value)">{{ reportCopied() ? 'Rapport copié !' : 'Copier le rapport' }}</button>
+            <button class="btn ghost" (click)="shareReport(problem.value)">Partager…</button>
+          </div>
         </section>
 
         <section class="panel grid">
@@ -153,12 +180,48 @@ const SOURCE_LABEL: Record<string, string> = {
       height: 100%;
       background: var(--accent);
     }
+    @media (max-width: 700px) {
+      .cols {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+      input {
+        max-width: none;
+        flex: 1;
+      }
+    }
+    .wrap-row {
+      flex-wrap: wrap;
+    }
   `,
 })
 export class SettingsPage {
   readonly data = inject(DataService);
   readonly update = inject(UpdateService);
   private readonly device = inject(DeviceService);
+  private readonly diagnostics = inject(DiagnosticsService);
+  readonly contextSaved = signal(false);
+  readonly reportCopied = signal(false);
+
+  async saveContext(text: string): Promise<void> {
+    await this.data.setClaudeContext(text);
+    this.contextSaved.set(true);
+    setTimeout(() => this.contextSaved.set(false), 2500);
+  }
+
+  async copyReport(description: string): Promise<void> {
+    await this.device.copy(await this.diagnostics.buildReport(description));
+    this.reportCopied.set(true);
+    setTimeout(() => this.reportCopied.set(false), 2500);
+  }
+
+  async shareReport(description: string): Promise<void> {
+    const report = await this.diagnostics.buildReport(description);
+    if (!(await this.device.shareText('Rapport Gruppetto', report))) await this.copyReport(description);
+  }
 
   readonly saved = signal<string | null>(null);
   readonly confirmRestore = signal(false);

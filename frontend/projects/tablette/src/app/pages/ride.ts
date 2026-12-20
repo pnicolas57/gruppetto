@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { formatDuration, zoneFor } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
@@ -16,7 +16,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       <div class="ride">
         <!-- Alertes -->
         @if (sensors.trainerState() !== 'connecte') {
-          <div class="alert danger">Kickr déconnecté — reconnexion en cours… le chrono continue.</div>
+          <div class="alert danger">Home trainer déconnecté — reconnexion en cours… le chrono continue.</div>
         } @else if (player.status() === 'waiting') {
           <div class="alert go">Commence à pédaler pour démarrer</div>
         } @else if (player.status() === 'paused') {
@@ -84,7 +84,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
             [intensity]="player.intensity()"
             [position]="profilePosition()"
             [maxSegments]="rampShown()"
-            [height]="80"
+            [height]="profileHeight()"
           />
         }
 
@@ -245,6 +245,152 @@ import { WorkoutProfile } from '../shared/workout-profile';
     .spacer {
       flex: 1;
     }
+    .ride {
+      overflow-y: auto;
+    }
+    /* Téléphone en portrait : puissance en grand, puis 3 tuiles, boutons sur deux lignes. */
+    @media (max-width: 700px) {
+      .ride {
+        height: 100dvh;
+        padding: 10px;
+        gap: 10px;
+      }
+      .alert {
+        font-size: 17px;
+        padding: 10px 12px;
+      }
+      .top {
+        grid-template-columns: 1fr auto;
+        gap: 10px;
+      }
+      .top .panel {
+        padding: 12px 14px;
+      }
+      .seg-label {
+        font-size: 19px;
+      }
+      .seg-time {
+        font-size: 60px;
+      }
+      .next {
+        font-size: 15px;
+      }
+      .total-time {
+        font-size: 28px;
+      }
+      .total .muted {
+        font-size: 13px;
+      }
+      .metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .metrics .power {
+        grid-column: 1 / -1;
+      }
+      .metrics .panel {
+        padding: 10px 6px;
+      }
+      .label {
+        font-size: 15px;
+      }
+      .big {
+        font-size: 120px;
+      }
+      .mid {
+        font-size: 46px;
+      }
+      .unit {
+        font-size: 14px;
+        text-align: center;
+      }
+      .cad-target {
+        display: block;
+        margin: 4px 0 0;
+      }
+      .controls {
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .controls .btn {
+        flex: 1 1 calc(50% - 5px);
+        min-width: 0;
+        min-height: 60px;
+        font-size: 18px;
+      }
+      .adjust {
+        order: -1;
+        flex: 1 1 100%;
+        font-size: 26px;
+      }
+      .adjust .btn {
+        flex: 1;
+        min-width: 0;
+      }
+      .controls > .spacer {
+        display: none;
+      }
+    }
+    /* Téléphone en paysage : tout sur un écran peu haut. */
+    @media (max-height: 500px) {
+      .ride {
+        height: 100dvh;
+        padding: 8px 12px;
+        gap: 8px;
+      }
+      .alert {
+        font-size: 16px;
+        padding: 6px 12px;
+      }
+      .top .panel {
+        padding: 8px 14px;
+      }
+      .seg-label {
+        font-size: 18px;
+      }
+      .seg-time {
+        font-size: 44px;
+      }
+      .next {
+        font-size: 14px;
+        margin-top: 2px;
+      }
+      .total-time {
+        font-size: 30px;
+      }
+      .metrics {
+        gap: 8px;
+      }
+      .metrics .panel {
+        padding: 6px;
+        border-width: 3px;
+      }
+      .label,
+      .unit {
+        font-size: 14px;
+      }
+      .big {
+        font-size: 76px;
+      }
+      .mid {
+        font-size: 42px;
+      }
+      .controls {
+        gap: 8px;
+      }
+      .controls .btn {
+        min-height: 50px;
+        min-width: 110px;
+        font-size: 16px;
+      }
+      .adjust {
+        font-size: 22px;
+        gap: 8px;
+      }
+      .adjust .btn {
+        min-width: 80px;
+      }
+    }
   `,
 })
 export class RidePage implements OnInit {
@@ -254,6 +400,17 @@ export class RidePage implements OnInit {
   private readonly router = inject(Router);
 
   readonly confirmStop = signal(false);
+  private readonly viewport = signal({ w: window.innerWidth, h: window.innerHeight });
+  /** Profil moins haut sur téléphone. */
+  readonly profileHeight = computed(() => {
+    const { w, h } = this.viewport();
+    return h <= 500 ? 40 : w <= 700 ? 56 : 80;
+  });
+
+  @HostListener('window:resize')
+  onResize(): void {
+    this.viewport.set({ w: window.innerWidth, h: window.innerHeight });
+  }
   private confirmTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly fmt = formatDuration;

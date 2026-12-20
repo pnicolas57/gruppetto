@@ -1,7 +1,7 @@
 # Gruppetto
 
 Application personnelle d'entraînement sur home trainer **Wahoo Kickr Core** (Bluetooth FTMS), pensée pour une
-tablette Android fixée au vélo : test FTP, séances en mode ERG, sortie libre, historique et export pour Claude.
+tablette ou un téléphone Android fixé au vélo : test FTP, séances en mode ERG, sortie libre, historique et export pour Claude.
 
 ## Contenu du dépôt
 
@@ -30,10 +30,10 @@ Dans le navigateur, le Kickr et la ceinture sont simulés. Depuis la console :
 
 ## Publier une version
 
-1. Ajouter **en tête** de `CHANGELOG.md` une section `## vX.Y.Z` décrivant les changements.
-2. Pousser ce commit sur `main`.
-3. Si cette version n'est pas encore publiée, le workflow construit l'APK signé, crée le tag et la release ;
-   la tablette la propose dans **Réglages → Rechercher une mise à jour**. Sinon, il construit seulement un APK de contrôle.
+Jusqu'à la V1, on travaille directement sur `main`, sans tag de version : chaque push sur `main` construit
+l'APK signé **0.9.N** (N = numéro de build) et remplace la release « dev », marquée comme dernière version.
+La tablette la propose dans **Réglages → Rechercher une mise à jour**. Les pull requests construisent seulement
+un APK de contrôle. Noter les changements notables dans `CHANGELOG.md`.
 
 Secrets GitHub Actions requis : `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
 Ne jamais perdre la clé de signature : sans elle, une mise à jour impose de désinstaller l'appli.

@@ -31,7 +31,7 @@ import { SensorPills } from '../shared/sensor-pills';
       }
       @if (sensors.trainerState() === 'absent') {
         <a class="notice" routerLink="/capteurs">
-          Aucun home trainer associé. Touche ici pour associer ton Kickr et ta ceinture cardio.
+          Aucun home trainer associé. Touche ici pour associer ton home trainer et ta ceinture cardio.
         </a>
       }
 
@@ -171,6 +171,53 @@ import { SensorPills } from '../shared/sensor-pills';
     .t-sub {
       font-size: 18px;
       opacity: 0.8;
+    }
+    @media (max-width: 700px) {
+      header {
+        flex-wrap: wrap;
+      }
+      .brand {
+        font-size: 28px;
+      }
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .actions {
+        gap: 12px;
+        order: -1;
+      }
+      .tile {
+        min-height: 120px;
+        padding: 16px;
+      }
+      .t-title {
+        font-size: 24px;
+      }
+      .t-sub {
+        font-size: 14px;
+      }
+      .ftp-value {
+        font-size: 60px;
+      }
+      .ftp-value small {
+        font-size: 24px;
+      }
+    }
+    @media (max-height: 500px) {
+      .layout {
+        grid-template-columns: 300px 1fr;
+      }
+      .tile {
+        min-height: 110px;
+        padding: 16px;
+      }
+      .t-title {
+        font-size: 24px;
+      }
+      .ftp-value {
+        font-size: 56px;
+      }
     }
   `,
 })

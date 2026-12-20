@@ -97,6 +97,33 @@ import { TopBar } from '../shared/top-bar';
     .feeling {
       min-width: 120px;
     }
+    @media (max-width: 700px) {
+      .week {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .week b {
+        font-size: 22px;
+      }
+      .item {
+        flex-wrap: wrap;
+        gap: 6px 16px;
+        padding: 14px 16px;
+      }
+      .item > div:first-child {
+        flex-basis: 100%;
+      }
+      .spacer {
+        display: none;
+      }
+      .cell {
+        min-width: 0;
+        text-align: left;
+      }
+      .name {
+        font-size: 19px;
+      }
+    }
   `,
 })
 export class HistoryPage implements OnInit {

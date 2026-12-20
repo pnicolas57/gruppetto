@@ -28,7 +28,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
         </p>
       }
       @if (sensors.trainerState() !== 'connecte') {
-        <p class="notice error">Le Kickr n'est pas connecté : la séance démarrera dès qu'il le sera.</p>
+        <p class="notice error">Le home trainer n'est pas connecté : la séance démarrera dès qu'il le sera.</p>
       }
       <div class="list">
         @for (w of list(); track w.id) {
@@ -99,6 +99,21 @@ import { WorkoutProfile } from '../shared/workout-profile';
     }
     .level i.on {
       background: var(--accent);
+    }
+    @media (max-width: 700px) {
+      .list {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .card {
+        padding: 16px;
+      }
+      .card p {
+        min-height: 0;
+      }
+      .head h2 {
+        font-size: 20px;
+      }
     }
   `,
 })

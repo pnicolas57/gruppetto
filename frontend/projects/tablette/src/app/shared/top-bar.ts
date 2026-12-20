@@ -32,6 +32,24 @@ import { SensorPills } from './sensor-pills';
     .spacer {
       flex: 1;
     }
+    @media (max-width: 700px) {
+      header {
+        flex-wrap: wrap;
+        gap: 10px 12px;
+        padding: 10px 14px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+    }
+    @media (max-height: 500px) {
+      header {
+        padding: 8px 16px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+    }
   `,
 })
 export class TopBar {

@@ -8,6 +8,7 @@ import {
   parseIndoorBikeData,
 } from '@gruppetto/core';
 import { DataService, SavedDevice } from './data.service';
+import { LogService } from './log.service';
 import { FoundDevice, SensorBackend, SensorKind, createSensorBackend } from './sensor-backend';
 
 export type LinkState = 'absent' | 'deconnecte' | 'connexion' | 'connecte';
@@ -30,6 +31,7 @@ const RECONNECT_MS = 5000;
 @Injectable({ providedIn: 'root' })
 export class SensorsService {
   private readonly data = inject(DataService);
+  private readonly log = inject(LogService);
   readonly backend: SensorBackend = createSensorBackend();
 
   readonly trainerState = signal<LinkState>('absent');
@@ -63,6 +65,7 @@ export class SensorsService {
       await this.backend.init();
     } catch (e) {
       this.lastError.set(`Bluetooth indisponible : ${String(e)}`);
+      this.log.error(`Initialisation Bluetooth : ${String(e)}`);
     }
     const t = this.data.trainer();
     const h = this.data.heartRate();
@@ -80,6 +83,7 @@ export class SensorsService {
       await this.backend.scan(kind, onFound);
     } catch (e) {
       this.lastError.set(`Recherche impossible : ${String(e)}`);
+      this.log.error(`Recherche ${kind} : ${String(e)}`);
     }
   }
 
@@ -92,6 +96,7 @@ export class SensorsService {
     const previous = kind === 'trainer' ? this.data.trainer() : this.data.heartRate();
     if (previous && previous.id !== device.id) await this.forget(kind);
     const saved: SavedDevice = { id: device.id, name: device.name };
+    this.log.info(`Association ${kind} : ${device.name}`);
     await this.data.setDevice(kind === 'trainer' ? 'trainer' : 'heartRate', saved);
     await this.connect(kind, saved);
   }
@@ -124,8 +129,10 @@ export class SensorsService {
         onDisconnect: () => this.onDisconnect(kind),
       });
       this.stateOf(kind).set('connecte');
+      this.log.info(`Connecté ${kind} : ${device.name}`);
       if (kind === 'trainer') await this.takeControl();
     } catch (e) {
+      this.log.warn(`Connexion ${kind} impossible : ${String(e)}`);
       this.stateOf(kind).set('deconnecte');
       this.scheduleReconnect(kind);
     } finally {
@@ -135,6 +142,7 @@ export class SensorsService {
 
   private onDisconnect(kind: SensorKind): void {
     if (this.stateOf(kind)() === 'absent') return;
+    this.log.warn(`Déconnexion ${kind}`);
     this.stateOf(kind).set('deconnecte');
     if (kind === 'trainer') {
       this.controlGranted.set(false);
@@ -197,11 +205,12 @@ export class SensorsService {
   private onControlResponse(view: DataView): void {
     const r = parseControlPointResponse(view);
     if (!r) return;
+    if (r.result !== FtmsResult.Success) this.log.warn(`FTMS : commande 0x${r.requestOpCode.toString(16)} → code ${r.result}`);
     if (r.requestOpCode === FtmsOpCode.RequestControl) {
       this.controlGranted.set(r.result === FtmsResult.Success);
       if (r.result !== FtmsResult.Success) {
         this.lastError.set(
-          "Le Kickr refuse le pilotage : ferme les autres applis connectées (Zwift, Wahoo…) puis reconnecte-le.",
+          "Le home trainer refuse le pilotage : ferme les autres applis connectées (Zwift, appli du fabricant…) puis reconnecte-le.",
         );
       }
     } else if (r.result === FtmsResult.ControlNotPermitted) {
@@ -258,8 +267,9 @@ export class SensorsService {
     if (!id) return Promise.resolve();
     this.writeQueue = this.writeQueue
       .then(() => this.backend.writeControl(id, view))
-      .catch(() => {
+      .catch((e) => {
         // Échec d'écriture : on réessaiera au prochain changement de consigne.
+        this.log.warn(`Écriture FTMS impossible : ${String(e)}`);
         this.sentCommand = null;
       });
     return this.writeQueue;

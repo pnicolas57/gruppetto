@@ -1,15 +1,16 @@
 name: App tablette (APK)
 
-# Publication d'une version :
-# ajouter en tête de CHANGELOG.md une section « ## vX.Y.Z » et la pousser sur main.
-# Si cette version n'est pas encore publiée, le workflow construit l'APK signé,
-# crée le tag et la GitHub Release. Sinon il construit seulement un APK de contrôle.
-# (Un tag vX.Y.Z poussé à la main publie aussi la version correspondante.)
+# Chaque push sur main publie un build 0.9.N (N = numéro de build GitHub Actions)
+# dans une release unique « dev », marquée comme la dernière version : l'appli la
+# propose dans Réglages et le lien permanent
+#   https://github.com/pnicolas57/gruppetto/releases/latest/download/gruppetto.apk
+# donne toujours ce build. Pas de tag de version avant la V1 (seul le tag
+# technique « dev » est déplacé automatiquement). Les pull requests construisent
+# seulement un APK de contrôle.
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -20,6 +21,9 @@ concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  BASE_VERSION: '0.9'
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -28,6 +32,8 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v5
         with:
@@ -46,38 +52,23 @@ jobs:
         id: version
         working-directory: .
         env:
-          GH_TOKEN: ${{ github.token }}
           HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            TAG="$GITHUB_REF_NAME"
-          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
-            # Première section « ## vX.Y.Z » du CHANGELOG.
-            TAG=$(grep -m1 -oE '^## v[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md | sed 's/^## //')
-          else
-            TAG=""
-          fi
-
+          VERSION="${BASE_VERSION}.${GITHUB_RUN_NUMBER}"
+          # versionCode Android : toujours croissant (la v0.9.0 publiée avait le code 900).
+          CODE=$(( 1000 + GITHUB_RUN_NUMBER ))
           RELEASE=false
-          if [ -n "$TAG" ]; then
-            if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.apk$'; then
-              echo "La version $TAG est déjà publiée : APK de contrôle seulement."
-            elif [ "$HAS_KEYSTORE" != "true" ]; then
-              echo "::warning::Version $TAG non publiée : secrets de signature absents (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS). Ajoute-les puis relance ce workflow."
-            else
+          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            if [ "$HAS_KEYSTORE" = "true" ]; then
               RELEASE=true
+            else
+              echo "::warning::Build $VERSION non publié : secrets de signature absents (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS)."
             fi
           fi
-
-          VERSION="${TAG#v}"
-          if [ "$RELEASE" = true ]; then
-            IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
-            echo "code=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))" >> "$GITHUB_OUTPUT"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
           echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
-          echo "Tag : ${TAG:-aucun} — publication : $RELEASE"
+          echo "Version : $VERSION (code $CODE) — publication : $RELEASE"
 
       - name: Dépendances
         run: npm ci
@@ -134,30 +125,28 @@ jobs:
         if: steps.version.outputs.release == 'true'
         working-directory: .
         run: |
-          # Section du CHANGELOG correspondant à la version (de « ## vX.Y.Z » au titre suivant).
-          awk -v tag="## ${{ steps.version.outputs.tag }}" '
-            index($0, tag) == 1 { on = 1; next }
-            on && /^## / { exit }
-            on { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          [ -s "$RUNNER_TEMP/notes.md" ] || echo "Version ${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"
+          # Commits depuis le build publié précédent (tag technique « dev »).
+          {
+            echo "Build ${{ steps.version.outputs.version }}"
+            echo
+            if git rev-parse -q --verify refs/tags/dev > /dev/null; then
+              git log --no-merges --format='- %s' refs/tags/dev..HEAD
+            else
+              git log --no-merges -10 --format='- %s'
+            fi
+          } > "$RUNNER_TEMP/notes.md"
           cat "$RUNNER_TEMP/notes.md"
 
-      - name: GitHub Release
+      - name: GitHub Release « dev »
         if: steps.version.outputs.release == 'true'
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
-          APK="$RUNNER_TEMP/gruppetto.apk"
-          TITLE="Gruppetto ${{ steps.version.outputs.version }}"
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            # Release déjà créée (à la main ou par un essai précédent) : on la complète.
-            gh release upload "$TAG" "$APK" --clobber
-            gh release edit "$TAG" --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
-          else
-            # Crée aussi le tag sur le commit construit.
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" \
-              --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md"
-          fi
+          # On remplace la release « dev » (et son tag) par le nouveau build.
+          gh release delete dev --cleanup-tag --yes 2>/dev/null || true
+          gh release create dev "$RUNNER_TEMP/gruppetto.apk" \
+            --target "$GITHUB_SHA" \
+            --title "Gruppetto ${{ steps.version.outputs.version }}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --latest

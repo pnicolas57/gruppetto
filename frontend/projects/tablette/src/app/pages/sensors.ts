@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, inject, input, signal } from '@angular/core';
 import { DataService } from '../services/data.service';
 import { FoundDevice, SensorKind } from '../services/sensor-backend';
 import { LinkState, SensorsService } from '../services/sensors.service';
@@ -16,8 +16,10 @@ const STATE_LABEL: Record<LinkState, string> = {
   imports: [TopBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Capteurs" />
-    <div class="page">
+    @if (!embedded()) {
+      <app-top-bar title="Capteurs" />
+    }
+    <div [class.page]="!embedded()">
       @if (sensors.backend.simulated) {
         <p class="notice">Mode navigateur : les capteurs sont simulés.</p>
       }
@@ -80,7 +82,7 @@ const STATE_LABEL: Record<LinkState, string> = {
         }
       </div>
       <p class="muted tip">
-        Le Kickr ne peut être piloté que par une seule application à la fois : ferme Zwift ou l'app Wahoo
+        Le home trainer ne peut être piloté que par une seule application à la fois : ferme Zwift ou l'appli du fabricant
         avant d'utiliser Gruppetto. Les capteurs associés se reconnectent tout seuls au démarrage.
       </p>
     </div>
@@ -141,9 +143,23 @@ const STATE_LABEL: Record<LinkState, string> = {
       font-size: 16px;
       line-height: 1.5;
     }
+    @media (max-width: 700px) {
+      .cols {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .live b {
+        font-size: 24px;
+      }
+      .dev {
+        font-size: 19px;
+      }
+    }
   `,
 })
 export class SensorsPage implements OnDestroy {
+  /** Affiché dans le premier lancement guidé (sans barre du haut). */
+  readonly embedded = input(false);
   readonly sensors = inject(SensorsService);
   private readonly data = inject(DataService);
 
@@ -151,8 +167,8 @@ export class SensorsPage implements OnDestroy {
     {
       kind: 'trainer',
       title: 'Home trainer',
-      help: 'Recherche ton Wahoo Kickr Core (Bluetooth FTMS).',
-      wake: 'Donne un coup de pédale pour réveiller le Kickr.',
+      help: 'Recherche ton home trainer connecté (Bluetooth FTMS), par exemple un Wahoo Kickr.',
+      wake: 'Donne un coup de pédale pour réveiller le home trainer.',
     },
     {
       kind: 'hr',

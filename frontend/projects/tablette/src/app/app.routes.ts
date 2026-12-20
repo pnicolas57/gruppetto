@@ -1,8 +1,14 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { HomePage } from './pages/home';
+import { DataService } from './services/data.service';
+
+/** Tant que le premier lancement guidé n'est pas terminé, l'accueil y renvoie. */
+const onboardedGuard = () => inject(DataService).onboarded() || inject(Router).parseUrl('/bienvenue');
 
 export const routes: Routes = [
-  { path: '', component: HomePage },
+  { path: '', component: HomePage, canActivate: [onboardedGuard] },
+  { path: 'bienvenue', loadComponent: () => import('./pages/onboarding').then((m) => m.OnboardingPage) },
   { path: 'capteurs', loadComponent: () => import('./pages/sensors').then((m) => m.SensorsPage) },
   {
     path: 'seances',

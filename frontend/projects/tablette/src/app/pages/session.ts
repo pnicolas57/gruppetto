@@ -206,6 +206,38 @@ import { TopBar } from '../shared/top-bar';
     .feelings .btn {
       font-size: 17px;
     }
+    @media (max-width: 700px) {
+      h2 {
+        font-size: 22px;
+      }
+      .row {
+        flex-wrap: wrap;
+      }
+      .test {
+        flex-wrap: wrap;
+      }
+      .new-ftp {
+        font-size: 22px;
+      }
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .stat b {
+        font-size: 24px;
+      }
+      .two {
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .zrow {
+        grid-template-columns: 130px 1fr 54px;
+      }
+      .feelings {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+    }
   `,
 })
 export class SessionPage implements OnInit {
@@ -273,6 +305,7 @@ export class SessionPage implements OnInit {
     const text = exportSessionForClaude(s, {
       previousWeek: await this.data.previousWeek(s.startedAt),
       ftp30DaysAgo: this.data.ftpAt(monthAgo),
+      userContext: this.data.claudeContext(),
     });
     await this.device.copy(text);
     this.copied.set(true);

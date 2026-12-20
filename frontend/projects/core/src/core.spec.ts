@@ -213,6 +213,20 @@ describe('divers', () => {
     expect(compareVersions('v1.0.0', 'v1.0.10')).toBeLessThan(0);
   });
 
+  it("n'ajoute pas de contexte personnel s'il n'est pas renseigné", () => {
+    const summary = summarize(points(Array(60).fill(80)), 130);
+    const text = exportSessionForClaude(
+      {
+        id: 'y', startedAt: '2026-12-18T18:00:00Z', endedAt: null, workoutId: 'decouverte-20',
+        workoutName: 'Découverte', category: 'seance', ftp: 130, weightKg: null, status: 'done',
+        summary, testResult: null, feeling: null, note: '', intensity: 1, syncStatus: 'local',
+      },
+      { previousWeek: [], ftp30DaysAgo: null },
+    );
+    expect(text).not.toContain('Contexte');
+    expect(text).not.toContain('surpoids');
+  });
+
   it("produit un export lisible pour Claude", () => {
     const summary = summarize(points(Array(1500).fill(80)), 130);
     const text = exportSessionForClaude(
@@ -233,11 +247,12 @@ describe('divers', () => {
         intensity: 0.95,
         syncStatus: 'local',
       },
-      { previousWeek: [], ftp30DaysAgo: 120 },
+      { previousWeek: [], ftp30DaysAgo: 120, userContext: 'Je reprends le vélo en douceur.' },
     );
     expect(text).toContain('FTP utilisée : 130 W');
     expect(text).toContain('Sensation : 2/5 (Facile)');
     expect(text).toContain('Intensité ajustée pendant la séance : -5 %');
     expect(text).toContain('120 W → 130 W (+10 W)');
+    expect(text).toContain('Contexte : Je reprends le vélo en douceur.');
   });
 });

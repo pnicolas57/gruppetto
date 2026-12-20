@@ -1,6 +1,17 @@
 # Journal des versions
 
-## v0.9.0
+Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
+Chaque push sur `main` publie un build 0.9.N (release « dev »).
+
+## 0.9 — étape B : prête pour un ami testeur
+
+- Publication automatique d'un build 0.9.N à chaque push sur `main`, proposé par la mise à jour in-app.
+- Premier lancement guidé : profil (poids, FTP connue ou estimée), capteurs, contexte pour Claude.
+- Le contexte personnel de l'export « Copier pour Claude » devient un réglage ; textes de l'interface neutres.
+- Réglages → « Signaler un problème » : rapport de diagnostic à copier ou partager (version, appareil, capteurs, journal).
+- Interface adaptée aux téléphones, en portrait et en paysage ; la tablette reste en paysage.
+
+## v0.9.0 (étape A)
 
 Première version de test de la V1, à valider sur le vélo avant la v1.0.0.
 

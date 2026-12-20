@@ -62,6 +62,23 @@ import { TopBar } from '../shared/top-bar';
       min-height: 76px;
       font-size: 24px;
     }
+    @media (max-width: 700px) {
+      .picker {
+        gap: 12px;
+      }
+      .picker .btn {
+        min-width: 76px;
+        min-height: 64px;
+        font-size: 22px;
+      }
+      .value {
+        font-size: 64px;
+        min-width: 0;
+      }
+      .value small {
+        font-size: 24px;
+      }
+    }
   `,
 })
 export class FreeRidePage {

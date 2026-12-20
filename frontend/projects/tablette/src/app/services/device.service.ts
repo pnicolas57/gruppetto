@@ -27,6 +27,23 @@ export class DeviceService {
     else await navigator.clipboard.writeText(text);
   }
 
+  /** Ouvre le menu de partage Android avec un texte (mail, messagerie…). Renvoie false si indisponible. */
+  async shareText(title: string, text: string): Promise<boolean> {
+    try {
+      if (this.native) {
+        await Share.share({ title, text, dialogTitle: title });
+        return true;
+      }
+      if (navigator.share) {
+        await navigator.share({ title, text });
+        return true;
+      }
+    } catch {
+      /* partage annulé */
+    }
+    return false;
+  }
+
   /** Enregistre un fichier JSON et ouvre le menu de partage (Drive, mail, Fichiers…). */
   async shareJson(fileName: string, content: string): Promise<void> {
     if (!this.native) {

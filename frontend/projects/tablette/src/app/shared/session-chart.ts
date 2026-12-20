@@ -64,6 +64,16 @@ import { SessionPoint, formatDuration } from '@gruppetto/core';
       font-size: 14px;
       margin-top: 4px;
     }
+    @media (max-width: 700px) {
+      svg {
+        height: 180px;
+      }
+      .legend {
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-size: 13px;
+      }
+    }
   `,
 })
 export class SessionChart {

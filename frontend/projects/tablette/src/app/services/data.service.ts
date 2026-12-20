@@ -29,6 +29,10 @@ export class DataService {
   readonly trainer = signal<SavedDevice | null>(null);
   readonly heartRate = signal<SavedDevice | null>(null);
   readonly freeRideWatts = signal(80);
+  /** Premier lancement guidé terminé. */
+  readonly onboarded = signal(false);
+  /** Contexte personnel ajouté à l'export pour Claude (objectifs, forme…). */
+  readonly claudeContext = signal('');
   readonly ftpIsEstimate = computed(() => {
     const h = this.ftpHistory();
     return h.length === 0 || h[h.length - 1].source === 'estimation';
@@ -51,7 +55,9 @@ export class DataService {
     this.trainer.set(s['trainer'] ? JSON.parse(s['trainer']) : null);
     this.heartRate.set(s['heartRate'] ? JSON.parse(s['heartRate']) : null);
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
+    this.claudeContext.set(s['claudeContext'] ?? '');
     const history = await this.storage.listFtp();
+    await this.migrateExistingInstall(s, history);
     if (history.length === 0) {
       const entry: FtpEntry = {
         id: newId(),
@@ -64,6 +70,42 @@ export class DataService {
     }
     this.ftpHistory.set(history);
     this.ftp.set(history[history.length - 1].ftp);
+  }
+
+  /**
+   * Installations antérieures au premier lancement guidé : on ne le réaffiche pas,
+   * et on reprend le contexte qui était écrit en dur dans l'export pour Claude.
+   */
+  private async migrateExistingInstall(s: Record<string, string>, history: FtpEntry[]): Promise<void> {
+    if (s['onboarded'] === '1') {
+      this.onboarded.set(true);
+      return;
+    }
+    const sessions = await this.storage.listSessions();
+    const existing = !!s['trainer'] || sessions.length > 0 || history.some((e) => e.source !== 'estimation');
+    if (!existing) return;
+    await this.storage.setSetting('onboarded', '1');
+    this.onboarded.set(true);
+    if (s['claudeContext'] === undefined) {
+      await this.setClaudeContext(
+        'je reprends le vélo sur home trainer (Wahoo Kickr Core), je suis hors de forme et en surpoids, je veux progresser sans me décourager.',
+      );
+    }
+  }
+
+  async completeOnboarding(): Promise<void> {
+    await this.storage.setSetting('onboarded', '1');
+    this.onboarded.set(true);
+  }
+
+  async setClaudeContext(text: string): Promise<void> {
+    const value = text.trim().slice(0, 1000);
+    await this.storage.setSetting('claudeContext', value);
+    this.claudeContext.set(value);
+  }
+
+  async sessionCount(): Promise<number> {
+    return (await this.listDoneSessions()).length;
   }
 
   async setFtp(ftp: number, source: FtpEntry['source']): Promise<void> {
