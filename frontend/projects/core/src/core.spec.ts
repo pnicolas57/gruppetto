@@ -7,6 +7,14 @@ import {
   TEST_20MIN,
   WORKOUTS,
   analyzeDifficulty,
+  blocksDuration,
+  blocksToSegments,
+  customToWorkout,
+  duplicateWorkout,
+  expandWorkout,
+  newCustomWorkout,
+  segmentsToBlocks,
+  validateCustomWorkout,
   bestAverage,
   findWorkout,
   levelForScore,
@@ -303,5 +311,57 @@ describe('divers', () => {
     expect(text).toContain('120 W → 130 W (+10 W)');
     expect(text).toContain('Contexte : Je reprends le vélo en douceur.');
     expect(text).toContain('Difficulté : niveau 1 Facile (note 16/100)');
+  });
+});
+
+describe('séances perso', () => {
+  it('reconstruit exactement le profil de chaque séance livrée après duplication', () => {
+    for (const w of WORKOUTS) {
+      const blocks = segmentsToBlocks(w.segments);
+      const rebuilt = { ...w, segments: blocksToSegments(blocks) };
+      expect(expandWorkout(rebuilt), w.id).toEqual(expandWorkout(w));
+      expect(blocksDuration(blocks), w.id).toBe(workoutDuration(w));
+    }
+  });
+
+  it('regroupe les répétitions en un seul bloc', () => {
+    const blocks = segmentsToBlocks(findWorkout('vo2max-5x3')!.segments);
+    expect(blocks.map((b) => b.kind)).toEqual(['ramp', 'repeat', 'steady']);
+    const rep = blocks[1];
+    expect(rep.kind === 'repeat' && rep.times).toBe(5);
+    expect(rep.kind === 'repeat' && rep.restAfterLast).toBe(true);
+    const tempo = segmentsToBlocks(findWorkout('tempo-3x8')!.segments);
+    expect(tempo[1]).toMatchObject({ kind: 'repeat', times: 3, restAfterLast: false });
+  });
+
+  it('crée une copie modifiable notée automatiquement', () => {
+    const doc = duplicateWorkout(findWorkout('seuil-4x6')!, 'id-copie', '2026-12-20T10:00:00Z');
+    expect(doc.name).toBe('Seuil 4 × 6 (copie)');
+    expect(doc.basedOn).toBe('seuil-4x6');
+    const w = customToWorkout(doc);
+    expect(w.origin).toBe('perso');
+    expect(w.rating?.source).toBe('auto');
+    expect(w.rating?.level).toBe(3);
+  });
+
+  it('valide une séance avant enregistrement', () => {
+    const doc = newCustomWorkout('x', '2026-12-20T10:00:00Z');
+    expect(validateCustomWorkout(doc)).toContain('Donne un nom à la séance.');
+    expect(validateCustomWorkout({ ...doc, name: 'Ma séance' })).toEqual([]);
+    expect(validateCustomWorkout({ name: 'Vide', blocks: [] })).toContain('Ajoute au moins un bloc.');
+    expect(
+      validateCustomWorkout({ name: 'Courte', blocks: [{ kind: 'steady', durationSec: 120, pct: 0.6 }] }),
+    ).toContain('La séance doit durer au moins 5 minutes.');
+    expect(
+      validateCustomWorkout({ name: 'Folle', blocks: [{ kind: 'steady', durationSec: 600, pct: 2.5 }] }).join(),
+    ).toContain('hors limites');
+  });
+
+  it('calcule la durée des répétitions sans la dernière récupération', () => {
+    expect(
+      blocksDuration([
+        { kind: 'repeat', times: 3, work: { durationSec: 60, pct: 1 }, rest: { durationSec: 30, pct: 0.5 }, restAfterLast: false },
+      ]),
+    ).toBe(3 * 60 + 2 * 30);
   });
 });

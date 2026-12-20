@@ -306,6 +306,7 @@ export class SessionPage implements OnInit {
       previousWeek: await this.data.previousWeek(s.startedAt),
       ftp30DaysAgo: this.data.ftpAt(monthAgo),
       userContext: this.data.claudeContext(),
+      workout: this.data.findAnyWorkout(s.workoutId),
     });
     await this.device.copy(text);
     this.copied.set(true);

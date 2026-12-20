@@ -12,3 +12,6 @@
   En ajoutant une séance : la noter, puis vérifier le test ; recalibrer l'algorithme seulement si besoin.
 - Identifiants de séances stables : ils serviront aux programmes de plusieurs séances.
 - Interface : aussi utilisable sur téléphone (portrait et paysage).
+- Séances perso : format interne `CustomWorkoutDoc` versionné (core/custom-workouts.ts), blocs palier /
+  progression / répétitions, notées automatiquement ; l'import de fichiers devra produire ce même format.
+  Les séances livrées restent en lecture seule.

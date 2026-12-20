@@ -72,6 +72,8 @@ export interface Workout {
   type: WorkoutType;
   /** Absente pour les tests FTP et la sortie libre. */
   rating?: WorkoutRating;
+  /** « app » : livrée avec l'appli (lecture seule) ; « perso » : créée par l'utilisateur. Absent = app. */
+  origin?: 'app' | 'perso';
   category: WorkoutCategory;
   testType?: FtpTestType;
   /** Condition d'arrêt automatique, appliquée aux segments de type « test ». */

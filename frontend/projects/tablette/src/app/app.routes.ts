@@ -20,6 +20,8 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/workouts').then((m) => m.WorkoutsPage),
     data: { mode: 'tests' },
   },
+  { path: 'editeur', loadComponent: () => import('./pages/editor').then((m) => m.EditorPage) },
+  { path: 'editeur/:id', loadComponent: () => import('./pages/editor').then((m) => m.EditorPage) },
   { path: 'libre', loadComponent: () => import('./pages/free-ride').then((m) => m.FreeRidePage) },
   { path: 'effort', loadComponent: () => import('./pages/ride').then((m) => m.RidePage) },
   { path: 'seance/:id', loadComponent: () => import('./pages/session').then((m) => m.SessionPage) },

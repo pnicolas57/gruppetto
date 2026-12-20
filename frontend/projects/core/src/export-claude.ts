@@ -1,4 +1,4 @@
-import { Session } from './model';
+import { Session, Workout } from './model';
 import { feelingLabel, formatDateTime, formatDecimal, formatDuration } from './format';
 import { ZONES } from './zones';
 import { findWorkout } from './workouts';
@@ -11,6 +11,8 @@ export interface ExportContext {
   ftp30DaysAgo: number | null;
   /** Contexte personnel saisi dans les réglages (objectifs, forme, contraintes). */
   userContext?: string;
+  /** Séance jouée, si connue (indispensable pour les séances perso). */
+  workout?: Workout;
 }
 
 /** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude. */
@@ -19,10 +21,11 @@ export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
   const sum = s.summary;
   lines.push(`Séance Gruppetto du ${formatDateTime(s.startedAt)}`);
   lines.push(`Type : ${s.workoutName}${s.category === 'test' ? ' (test FTP)' : ''}`);
-  const workout = s.category === 'seance' ? findWorkout(s.workoutId) : undefined;
+  const workout = s.category === 'seance' ? (ctx.workout ?? findWorkout(s.workoutId)) : undefined;
   if (workout) {
     const r = workoutRating(workout);
     lines.push(`Difficulté : niveau ${r.level} ${levelInfo(r.level).name} (note ${r.score}/100)`);
+    if (workout.origin === 'perso') lines.push('Séance perso, créée dans l\'éditeur de Gruppetto');
   }
 
   const wkg = s.weightKg ? ` — ${formatDecimal(s.ftp / s.weightKg)} W/kg pour ${s.weightKg} kg` : '';

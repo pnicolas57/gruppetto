@@ -3,6 +3,15 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape D2 : éditeur de séances
+
+- Créer ses propres séances, de zéro ou en dupliquant une séance existante.
+- Blocs palier, progression et répétitions, réglés avec de gros boutons −/+ ; déplacer, dupliquer, supprimer.
+- Aperçu en direct : profil, durée, niveau et note calculés par l'appli.
+- Séances perso modifiables et supprimables (badge « Perso », filtre « Mes séances ») ;
+  séances livrées avec l'appli en lecture seule (duplication seulement).
+- Séances perso incluses dans la sauvegarde JSON et dans l'export pour Claude.
+
 ## 0.9 — étape D1 : bibliothèque de séances
 
 - 30 séances de 20 à 75 min sur 4 niveaux (Facile, Modéré, Soutenu, Difficile) : récupération, endurance,

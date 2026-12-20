@@ -1,6 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  CustomWorkoutDoc,
   FtpEntry,
+  WORKOUTS,
+  Workout,
+  customToWorkout,
   Session,
   SessionPoint,
   computeFtpTest,
@@ -12,6 +16,7 @@ import { BackupData, StorageBackend, createStorage, newId } from './storage';
 
 export type DurationFilter = 'toutes' | 'courte' | 'moyenne' | 'longue' | 'tres-longue';
 export type WorkoutSort = 'difficulte' | 'duree' | 'nom';
+export type OriginFilter = 'toutes' | 'app' | 'perso';
 
 /** Filtres et tri de l'écran Séances (mémorisés). */
 export interface WorkoutFilters {
@@ -19,9 +24,15 @@ export interface WorkoutFilters {
   levels: number[];
   duration: DurationFilter;
   sort: WorkoutSort;
+  origin: OriginFilter;
 }
 
-export const DEFAULT_WORKOUT_FILTERS: WorkoutFilters = { levels: [], duration: 'toutes', sort: 'difficulte' };
+export const DEFAULT_WORKOUT_FILTERS: WorkoutFilters = {
+  levels: [],
+  duration: 'toutes',
+  sort: 'difficulte',
+  origin: 'toutes',
+};
 
 export interface SavedDevice {
   id: string;
@@ -47,6 +58,12 @@ export class DataService {
   /** Contexte personnel ajouté à l'export pour Claude (objectifs, forme…). */
   readonly claudeContext = signal('');
   readonly workoutFilters = signal<WorkoutFilters>(DEFAULT_WORKOUT_FILTERS);
+  /** Séances perso (format de l'éditeur). */
+  readonly customDocs = signal<CustomWorkoutDoc[]>([]);
+  /** Séances perso jouables, notées automatiquement. */
+  readonly customWorkouts = computed<Workout[]>(() => this.customDocs().map(customToWorkout));
+  /** Séances livrées puis séances perso. */
+  readonly allWorkouts = computed<Workout[]>(() => [...WORKOUTS, ...this.customWorkouts()]);
   readonly ftpIsEstimate = computed(() => {
     const h = this.ftpHistory();
     return h.length === 0 || h[h.length - 1].source === 'estimation';
@@ -58,6 +75,7 @@ export class DataService {
   async init(): Promise<void> {
     await this.storage.init();
     await this.loadSettings();
+    await this.loadCustomWorkouts();
     await this.recoverInterrupted();
     this.ready.set(true);
   }
@@ -121,6 +139,32 @@ export class DataService {
     const value = text.trim().slice(0, 1000);
     await this.storage.setSetting('claudeContext', value);
     this.claudeContext.set(value);
+  }
+
+  // --- Séances perso ---
+
+  private async loadCustomWorkouts(): Promise<void> {
+    this.customDocs.set(await this.storage.listCustomWorkouts());
+  }
+
+  getCustomDoc(id: string): CustomWorkoutDoc | undefined {
+    return this.customDocs().find((d) => d.id === id);
+  }
+
+  /** Séance livrée ou perso, par identifiant. */
+  findAnyWorkout(id: string): Workout | undefined {
+    return findWorkout(id) ?? this.customWorkouts().find((w) => w.id === id);
+  }
+
+  async saveCustomWorkout(doc: CustomWorkoutDoc): Promise<void> {
+    const saved = { ...doc, updatedAt: new Date().toISOString() };
+    await this.storage.saveCustomWorkout(saved);
+    this.customDocs.update((list) => [saved, ...list.filter((d) => d.id !== saved.id)]);
+  }
+
+  async deleteCustomWorkout(id: string): Promise<void> {
+    await this.storage.deleteCustomWorkout(id);
+    this.customDocs.update((list) => list.filter((d) => d.id !== id));
   }
 
   async setWorkoutFilters(f: WorkoutFilters): Promise<void> {
@@ -241,6 +285,7 @@ export class DataService {
       sessions: await Promise.all(
         sessions.map(async (session) => ({ session, points: await this.storage.getPoints(session.id) })),
       ),
+      customWorkouts: await this.storage.listCustomWorkouts(),
     };
   }
 
@@ -253,7 +298,9 @@ export class DataService {
       await this.storage.saveSession(session);
       for (let i = 0; i < points.length; i += 500) await this.storage.appendPoints(session.id, points.slice(i, i + 500));
     }
+    for (const doc of data.customWorkouts ?? []) await this.storage.saveCustomWorkout(doc);
     await this.loadSettings();
+    await this.loadCustomWorkouts();
     return data.sessions.length;
   }
 }

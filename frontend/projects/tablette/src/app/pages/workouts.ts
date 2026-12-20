@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   DIFFICULTY_LEVELS,
   FTP_TESTS,
-  WORKOUTS,
   WORKOUT_TYPE_LABELS,
   Workout,
   WorkoutRating,
@@ -15,6 +14,7 @@ import {
   DEFAULT_WORKOUT_FILTERS,
   DataService,
   DurationFilter,
+  OriginFilter,
   WorkoutFilters,
   WorkoutSort,
 } from '../services/data.service';
@@ -37,6 +37,12 @@ const DURATIONS: { value: DurationFilter; label: string; test: (m: number) => bo
   { value: 'tres-longue', label: '> 60 min', test: (m) => m > 60 },
 ];
 
+const ORIGINS: { value: OriginFilter; label: string }[] = [
+  { value: 'toutes', label: 'Toutes' },
+  { value: 'app', label: "De l'appli" },
+  { value: 'perso', label: 'Mes séances' },
+];
+
 const SORTS: { value: WorkoutSort; label: string }[] = [
   { value: 'difficulte', label: 'Difficulté' },
   { value: 'duree', label: 'Durée' },
@@ -46,7 +52,7 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
 /** Liste des séances (route /seances, avec filtres et tri) ou des tests FTP (route /tests). */
 @Component({
   selector: 'app-workouts',
-  imports: [TopBar, WorkoutProfile],
+  imports: [TopBar, WorkoutProfile, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-top-bar [title]="mode() === 'tests' ? 'Test FTP' : 'Séances'" />
@@ -58,7 +64,24 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
           premier effort à fond.
         </p>
       } @else {
+        <div class="row create">
+          <a class="btn primary" routerLink="/editeur">+ Créer une séance</a>
+          <span class="muted hint">ou « Dupliquer » une séance ci-dessous pour partir d'elle</span>
+        </div>
         <section class="panel filters">
+          <div class="frow">
+            <span class="flabel">Origine</span>
+            <div class="chips">
+              @for (o of origins; track o.value) {
+                <button class="chip" [class.on]="filters().origin === o.value" (click)="setOrigin(o.value)">
+                  {{ o.label }}
+                  @if (o.value === 'perso') {
+                    <span class="num muted">({{ data.customDocs().length }})</span>
+                  }
+                </button>
+              }
+            </div>
+          </div>
           <div class="frow">
             <span class="flabel">Niveau</span>
             <div class="chips">
@@ -103,23 +126,42 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
 
       <div class="list">
         @for (c of cards(); track c.workout.id) {
-          <button class="card" (click)="start(c.workout)">
-            <div class="row head">
-              <h2>{{ c.workout.name }}</h2>
-              <span class="spacer"></span>
-              <span class="tag num">{{ c.minutes }} min</span>
-            </div>
-            @if (c.rating; as r) {
-              <div class="row meta">
-                <span class="badge" [style.background]="info(r).color + '26'" [style.color]="info(r).color">
-                  {{ info(r).name }} · {{ r.score }}
-                </span>
-                <span class="muted type">{{ typeLabel(c.workout) }}</span>
+          <div class="card">
+            <button class="card-main" (click)="start(c.workout)">
+              <div class="row head">
+                <h2>{{ c.workout.name }}</h2>
+                <span class="spacer"></span>
+                <span class="tag num">{{ c.minutes }} min</span>
+              </div>
+              @if (c.rating; as r) {
+                <div class="row meta">
+                  <span class="badge" [style.background]="info(r).color + '26'" [style.color]="info(r).color">
+                    {{ info(r).name }} · {{ r.score }}
+                  </span>
+                  @if (c.workout.origin === 'perso') {
+                    <span class="perso">Perso</span>
+                  }
+                  <span class="muted type">{{ typeLabel(c.workout) }}</span>
+                </div>
+              }
+              @if (c.workout.description) {
+                <p class="muted">{{ c.workout.description }}</p>
+              } @else {
+                <p></p>
+              }
+              <app-workout-profile [workout]="c.workout" [ftp]="data.ftp()" [height]="70" />
+            </button>
+            @if (mode() === 'seances') {
+              <div class="row card-actions">
+                @if (c.workout.origin === 'perso') {
+                  <a class="btn small" [routerLink]="['/editeur', c.workout.id]">Modifier</a>
+                }
+                <a class="btn small ghost" routerLink="/editeur" [queryParams]="{ copie: c.workout.id }">Dupliquer</a>
+                <span class="spacer"></span>
+                <button class="btn small primary" (click)="start(c.workout)">Démarrer</button>
               </div>
             }
-            <p class="muted">{{ c.workout.description }}</p>
-            <app-workout-profile [workout]="c.workout" [ftp]="data.ftp()" [height]="70" />
-          </button>
+          </div>
         } @empty {
           <p class="muted">Aucune séance ne correspond à ces filtres.</p>
         }
@@ -184,19 +226,44 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
       grid-template-columns: repeat(2, 1fr);
       gap: 18px;
     }
+    .create {
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .hint {
+      font-size: 15px;
+    }
     .card {
-      appearance: none;
-      border: 0;
-      text-align: left;
-      font: inherit;
-      color: var(--text);
       background: var(--panel);
       border-radius: var(--radius);
       padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-main {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      font: inherit;
+      color: var(--text);
+      padding: 0;
       cursor: pointer;
     }
-    .card:active {
+    .card-main:active {
       filter: brightness(1.25);
+    }
+    .card-actions {
+      margin-top: 14px;
+      gap: 10px;
+    }
+    .perso {
+      font-size: 14px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #3a2a12;
+      color: #ffb066;
     }
     .card p {
       margin: 8px 0 14px;
@@ -216,6 +283,7 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
       font-weight: 600;
       padding: 4px 12px;
       border-radius: 999px;
+      white-space: nowrap;
     }
     .type {
       font-size: 15px;
@@ -261,11 +329,12 @@ export class WorkoutsPage {
   readonly levels = DIFFICULTY_LEVELS;
   readonly durations = DURATIONS;
   readonly sorts = SORTS;
+  readonly origins = ORIGINS;
   readonly filters = this.data.workoutFilters;
 
   readonly filtered = computed(() => {
     const f = this.filters();
-    return f.levels.length > 0 || f.duration !== 'toutes';
+    return f.levels.length > 0 || f.duration !== 'toutes' || f.origin !== 'toutes';
   });
 
   readonly cards = computed<Card[]>(() => {
@@ -274,7 +343,10 @@ export class WorkoutsPage {
     }
     const f = this.filters();
     const durationTest = DURATIONS.find((d) => d.value === f.duration)?.test ?? (() => true);
-    const cards = WORKOUTS.map((w) => ({ workout: w, minutes: displayDurationMin(w), rating: workoutRating(w) }))
+    const cards = this.data
+      .allWorkouts()
+      .map((w) => ({ workout: w, minutes: displayDurationMin(w), rating: workoutRating(w) }))
+      .filter((c) => f.origin === 'toutes' || (c.workout.origin ?? 'app') === f.origin)
       .filter((c) => f.levels.length === 0 || f.levels.includes(c.rating.level))
       .filter((c) => durationTest(c.minutes));
     const byName = (a: Card, b: Card) => a.workout.name.localeCompare(b.workout.name, 'fr');
@@ -315,12 +387,20 @@ export class WorkoutsPage {
     this.update({ duration });
   }
 
+  setOrigin(origin: OriginFilter): void {
+    this.update({ origin });
+  }
+
   setSort(sort: WorkoutSort): void {
     this.update({ sort });
   }
 
   reset(): void {
-    this.update({ levels: DEFAULT_WORKOUT_FILTERS.levels, duration: DEFAULT_WORKOUT_FILTERS.duration });
+    this.update({
+      levels: DEFAULT_WORKOUT_FILTERS.levels,
+      duration: DEFAULT_WORKOUT_FILTERS.duration,
+      origin: DEFAULT_WORKOUT_FILTERS.origin,
+    });
   }
 
   async start(w: Workout): Promise<void> {

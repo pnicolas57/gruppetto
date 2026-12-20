@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
-import { FtpEntry, Session, SessionPoint } from '@gruppetto/core';
+import { CustomWorkoutDoc, FtpEntry, Session, SessionPoint } from '@gruppetto/core';
 
 export interface BackupData {
   app: 'gruppetto';
@@ -9,6 +9,8 @@ export interface BackupData {
   settings: Record<string, string>;
   ftpHistory: FtpEntry[];
   sessions: { session: Session; points: SessionPoint[] }[];
+  /** Séances perso (absent dans les sauvegardes antérieures à l'éditeur). */
+  customWorkouts?: CustomWorkoutDoc[];
 }
 
 /** Stockage local. SQLite sur la tablette, localStorage dans un navigateur (développement). */
@@ -24,6 +26,9 @@ export interface StorageBackend {
   deleteSession(id: string): Promise<void>;
   addFtp(entry: FtpEntry): Promise<void>;
   listFtp(): Promise<FtpEntry[]>;
+  saveCustomWorkout(doc: CustomWorkoutDoc): Promise<void>;
+  listCustomWorkouts(): Promise<CustomWorkoutDoc[]>;
+  deleteCustomWorkout(id: string): Promise<void>;
   clearAll(): Promise<void>;
 }
 
@@ -46,6 +51,11 @@ CREATE TABLE IF NOT EXISTS points (
   target INTEGER,
   seg INTEGER NOT NULL,
   PRIMARY KEY (session_id, t)
+);
+CREATE TABLE IF NOT EXISTS custom_workouts (
+  id TEXT PRIMARY KEY NOT NULL,
+  updated_at TEXT NOT NULL,
+  data TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS ftp_history (
   id TEXT PRIMARY KEY NOT NULL,
@@ -138,8 +148,27 @@ export class SqliteStorage implements StorageBackend {
       []) as FtpEntry[];
   }
 
+  async saveCustomWorkout(doc: CustomWorkoutDoc): Promise<void> {
+    await this.db.run('INSERT OR REPLACE INTO custom_workouts (id, updated_at, data) VALUES (?, ?, ?)', [
+      doc.id,
+      doc.updatedAt,
+      JSON.stringify(doc),
+    ]);
+  }
+
+  async listCustomWorkouts(): Promise<CustomWorkoutDoc[]> {
+    const rows = (await this.db.query('SELECT data FROM custom_workouts ORDER BY updated_at DESC')).values ?? [];
+    return rows.map((r) => JSON.parse(r.data) as CustomWorkoutDoc);
+  }
+
+  async deleteCustomWorkout(id: string): Promise<void> {
+    await this.db.run('DELETE FROM custom_workouts WHERE id = ?', [id]);
+  }
+
   async clearAll(): Promise<void> {
-    await this.db.execute('DELETE FROM points; DELETE FROM sessions; DELETE FROM ftp_history; DELETE FROM settings;');
+    await this.db.execute(
+      'DELETE FROM points; DELETE FROM sessions; DELETE FROM ftp_history; DELETE FROM custom_workouts; DELETE FROM settings;',
+    );
   }
 }
 
@@ -221,6 +250,23 @@ export class BrowserStorage implements StorageBackend {
 
   async listFtp(): Promise<FtpEntry[]> {
     return this.read('ftp', []);
+  }
+
+  async saveCustomWorkout(doc: CustomWorkoutDoc): Promise<void> {
+    const all = this.read<CustomWorkoutDoc[]>('custom', []).filter((d) => d.id !== doc.id);
+    all.push(doc);
+    this.write('custom', all);
+  }
+
+  async listCustomWorkouts(): Promise<CustomWorkoutDoc[]> {
+    return this.read<CustomWorkoutDoc[]>('custom', []).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  }
+
+  async deleteCustomWorkout(id: string): Promise<void> {
+    this.write(
+      'custom',
+      this.read<CustomWorkoutDoc[]>('custom', []).filter((d) => d.id !== id),
+    );
   }
 
   async clearAll(): Promise<void> {
