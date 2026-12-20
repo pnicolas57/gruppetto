@@ -1,13 +1,49 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
-import { FTP_TESTS, WORKOUTS, Workout, displayDurationMin } from '@gruppetto/core';
-import { DataService } from '../services/data.service';
+import {
+  DIFFICULTY_LEVELS,
+  FTP_TESTS,
+  WORKOUTS,
+  WORKOUT_TYPE_LABELS,
+  Workout,
+  WorkoutRating,
+  displayDurationMin,
+  levelInfo,
+  workoutRating,
+} from '@gruppetto/core';
+import {
+  DEFAULT_WORKOUT_FILTERS,
+  DataService,
+  DurationFilter,
+  WorkoutFilters,
+  WorkoutSort,
+} from '../services/data.service';
 import { PlayerService } from '../services/player.service';
 import { SensorsService } from '../services/sensors.service';
 import { TopBar } from '../shared/top-bar';
 import { WorkoutProfile } from '../shared/workout-profile';
 
-/** Liste des séances (route /seances) ou des tests FTP (route /tests). */
+interface Card {
+  workout: Workout;
+  minutes: number;
+  rating: WorkoutRating | null;
+}
+
+const DURATIONS: { value: DurationFilter; label: string; test: (m: number) => boolean }[] = [
+  { value: 'toutes', label: 'Toutes', test: () => true },
+  { value: 'courte', label: '≤ 30 min', test: (m) => m <= 30 },
+  { value: 'moyenne', label: '30–45 min', test: (m) => m > 30 && m <= 45 },
+  { value: 'longue', label: '45–60 min', test: (m) => m > 45 && m <= 60 },
+  { value: 'tres-longue', label: '> 60 min', test: (m) => m > 60 },
+];
+
+const SORTS: { value: WorkoutSort; label: string }[] = [
+  { value: 'difficulte', label: 'Difficulté' },
+  { value: 'duree', label: 'Durée' },
+  { value: 'nom', label: 'Nom' },
+];
+
+/** Liste des séances (route /seances, avec filtres et tri) ou des tests FTP (route /tests). */
 @Component({
   selector: 'app-workouts',
   imports: [TopBar, WorkoutProfile],
@@ -17,47 +53,131 @@ import { WorkoutProfile } from '../shared/workout-profile';
     <div class="page">
       @if (mode() === 'tests') {
         <p class="notice">
-          Commence par la rampe : elle est courte et tu t'arrêtes quand tu ne peux plus suivre. Garde le test de
-          20 minutes pour quand la forme sera revenue. Si tu n'as pas fait de sport depuis longtemps, demande
-          l'avis d'un médecin avant un premier effort à fond.
+          Commence par la rampe : elle est courte et tu t'arrêtes quand tu ne peux plus suivre. Le test de 20 minutes
+          est plus exigeant. Si tu n'as pas fait de sport depuis longtemps, demande l'avis d'un médecin avant un
+          premier effort à fond.
         </p>
       } @else {
-        <p class="muted intro">
-          Commence par les séances de niveau 1, et passe au niveau suivant quand ça devient facile. Pendant la
-          séance, les boutons −5 % / +5 % ajustent l'intensité.
-        </p>
+        <section class="panel filters">
+          <div class="frow">
+            <span class="flabel">Niveau</span>
+            <div class="chips">
+              @for (l of levels; track l.level) {
+                <button class="chip" [class.on]="levelOn(l.level)" (click)="toggleLevel(l.level)">
+                  <i [style.background]="l.color"></i>{{ l.name }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="frow">
+            <span class="flabel">Durée</span>
+            <div class="chips">
+              @for (d of durations; track d.value) {
+                <button class="chip" [class.on]="filters().duration === d.value" (click)="setDuration(d.value)">
+                  {{ d.label }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="frow">
+            <span class="flabel">Trier par</span>
+            <div class="chips">
+              @for (s of sorts; track s.value) {
+                <button class="chip" [class.on]="filters().sort === s.value" (click)="setSort(s.value)">
+                  {{ s.label }}
+                </button>
+              }
+            </div>
+            <span class="spacer"></span>
+            <span class="muted count num">{{ cards().length }} séance{{ cards().length > 1 ? 's' : '' }}</span>
+            @if (filtered()) {
+              <button class="btn small ghost" (click)="reset()">Tout afficher</button>
+            }
+          </div>
+        </section>
       }
+
       @if (sensors.trainerState() !== 'connecte') {
         <p class="notice error">Le home trainer n'est pas connecté : la séance démarrera dès qu'il le sera.</p>
       }
+
       <div class="list">
-        @for (w of list(); track w.id) {
-          <button class="card" (click)="start(w)">
+        @for (c of cards(); track c.workout.id) {
+          <button class="card" (click)="start(c.workout)">
             <div class="row head">
-              <h2>{{ w.name }}</h2>
+              <h2>{{ c.workout.name }}</h2>
               <span class="spacer"></span>
-              <span class="tag num">{{ duration(w) }} min</span>
-              @if (mode() === 'seances') {
-                <span class="level">
-                  @for (i of [1, 2, 3]; track i) {
-                    <i [class.on]="i <= w.level"></i>
-                  }
-                </span>
-              }
+              <span class="tag num">{{ c.minutes }} min</span>
             </div>
-            <p class="muted">{{ w.description }}</p>
-            <app-workout-profile [workout]="w" [ftp]="data.ftp()" [height]="70" />
+            @if (c.rating; as r) {
+              <div class="row meta">
+                <span class="badge" [style.background]="info(r).color + '26'" [style.color]="info(r).color">
+                  {{ info(r).name }} · {{ r.score }}
+                </span>
+                <span class="muted type">{{ typeLabel(c.workout) }}</span>
+              </div>
+            }
+            <p class="muted">{{ c.workout.description }}</p>
+            <app-workout-profile [workout]="c.workout" [ftp]="data.ftp()" [height]="70" />
           </button>
+        } @empty {
+          <p class="muted">Aucune séance ne correspond à ces filtres.</p>
         }
       </div>
     </div>
   `,
   styles: `
-    .intro {
-      margin-top: 0;
-    }
     .notice {
       margin-top: 0;
+    }
+    .filters {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 16px 20px;
+    }
+    .frow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .flabel {
+      color: var(--muted);
+      font-size: 15px;
+      min-width: 82px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      appearance: none;
+      border: 2px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+      border-radius: 999px;
+      min-height: 44px;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .chip.on {
+      background: var(--panel-2);
+      border-color: var(--accent);
+    }
+    .chip i {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .count {
+      font-size: 15px;
     }
     .list {
       display: grid;
@@ -87,20 +207,34 @@ import { WorkoutProfile } from '../shared/workout-profile';
     .head h2 {
       font-size: 24px;
     }
-    .level {
-      display: inline-flex;
-      gap: 4px;
+    .meta {
+      margin-top: 8px;
+      gap: 10px;
     }
-    .level i {
-      width: 10px;
-      height: 22px;
-      border-radius: 3px;
-      background: var(--panel-2);
+    .badge {
+      font-size: 15px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 999px;
     }
-    .level i.on {
-      background: var(--accent);
+    .type {
+      font-size: 15px;
     }
     @media (max-width: 700px) {
+      .filters {
+        padding: 14px;
+        gap: 10px;
+      }
+      .flabel {
+        min-width: 0;
+        flex-basis: 100%;
+        font-size: 14px;
+      }
+      .chip {
+        font-size: 15px;
+        min-height: 40px;
+        padding: 0 12px;
+      }
       .list {
         grid-template-columns: 1fr;
         gap: 12px;
@@ -124,10 +258,69 @@ export class WorkoutsPage {
   private readonly player = inject(PlayerService);
   private readonly router = inject(Router);
 
-  readonly list = computed<readonly Workout[]>(() => (this.mode() === 'tests' ? FTP_TESTS : WORKOUTS));
+  readonly levels = DIFFICULTY_LEVELS;
+  readonly durations = DURATIONS;
+  readonly sorts = SORTS;
+  readonly filters = this.data.workoutFilters;
 
-  duration(w: Workout): number {
-    return displayDurationMin(w);
+  readonly filtered = computed(() => {
+    const f = this.filters();
+    return f.levels.length > 0 || f.duration !== 'toutes';
+  });
+
+  readonly cards = computed<Card[]>(() => {
+    if (this.mode() === 'tests') {
+      return FTP_TESTS.map((w) => ({ workout: w, minutes: displayDurationMin(w), rating: null }));
+    }
+    const f = this.filters();
+    const durationTest = DURATIONS.find((d) => d.value === f.duration)?.test ?? (() => true);
+    const cards = WORKOUTS.map((w) => ({ workout: w, minutes: displayDurationMin(w), rating: workoutRating(w) }))
+      .filter((c) => f.levels.length === 0 || f.levels.includes(c.rating.level))
+      .filter((c) => durationTest(c.minutes));
+    const byName = (a: Card, b: Card) => a.workout.name.localeCompare(b.workout.name, 'fr');
+    const score = (c: Card) => c.rating?.score ?? 0;
+    return cards.sort((a, b) =>
+      f.sort === 'nom'
+        ? byName(a, b)
+        : f.sort === 'duree'
+          ? a.minutes - b.minutes || score(a) - score(b)
+          : score(a) - score(b) || byName(a, b),
+    );
+  });
+
+  info(r: WorkoutRating) {
+    return levelInfo(r.level);
+  }
+
+  typeLabel(w: Workout): string {
+    return WORKOUT_TYPE_LABELS[w.type];
+  }
+
+  levelOn(level: number): boolean {
+    return this.filters().levels.includes(level);
+  }
+
+  private update(patch: Partial<WorkoutFilters>): void {
+    void this.data.setWorkoutFilters({ ...this.filters(), ...patch });
+  }
+
+  toggleLevel(level: number): void {
+    const current = this.filters().levels;
+    const next = current.includes(level) ? current.filter((l) => l !== level) : [...current, level].sort();
+    // Tous les niveaux cochés = aucun filtre.
+    this.update({ levels: next.length === DIFFICULTY_LEVELS.length ? [] : next });
+  }
+
+  setDuration(duration: DurationFilter): void {
+    this.update({ duration });
+  }
+
+  setSort(sort: WorkoutSort): void {
+    this.update({ sort });
+  }
+
+  reset(): void {
+    this.update({ levels: DEFAULT_WORKOUT_FILTERS.levels, duration: DEFAULT_WORKOUT_FILTERS.duration });
   }
 
   async start(w: Workout): Promise<void> {

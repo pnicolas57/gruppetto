@@ -3,6 +3,16 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape D1 : bibliothèque de séances
+
+- 30 séances de 20 à 75 min sur 4 niveaux (Facile, Modéré, Soutenu, Difficile) : récupération, endurance,
+  technique, tempo, sweet spot, seuil, over-under, VO2max, sprints, pyramides.
+- Note de difficulté sur 100 : notes de référence attribuées par Claude, algorithme de l'appli calibré dessus
+  (il notera les séances importées ou créées plus tard).
+- Écran Séances : filtres par niveau et par durée, tri par difficulté, durée ou nom, choix mémorisés.
+- La difficulté de la séance apparaît dans l'export « Copier pour Claude ».
+- Réglages : bouton « Quitter Gruppetto » (déconnecte les capteurs et ferme l'appli).
+
 ## 0.9 — étape B : prête pour un ami testeur
 
 - Publication automatique d'un build 0.9.N à chaque push sur `main`, proposé par la mise à jour in-app.

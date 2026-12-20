@@ -1,6 +1,7 @@
 export * from './model';
 export * from './zones';
 export * from './metrics';
+export * from './difficulty';
 export * from './workouts';
 export * from './player';
 export * from './ftp-test';

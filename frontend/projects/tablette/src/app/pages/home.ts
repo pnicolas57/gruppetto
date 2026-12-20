@@ -61,7 +61,7 @@ import { SensorPills } from '../shared/sensor-pills';
         <nav class="actions">
           <a class="tile primary" routerLink="/seances">
             <span class="t-title">Séances</span>
-            <span class="t-sub">7 séances faciles de 20 à 30 min</span>
+            <span class="t-sub">30 séances sur 4 niveaux</span>
           </a>
           <a class="tile" routerLink="/libre">
             <span class="t-title">Sortie libre</span>

@@ -54,6 +54,8 @@ export class SensorsService {
   private writeQueue: Promise<void> = Promise.resolve();
   private reconnectTimers: Partial<Record<SensorKind, ReturnType<typeof setTimeout>>> = {};
   private connecting: Partial<Record<SensorKind, boolean>> = {};
+  /** Arrêt demandé (bouton Quitter) : plus aucune reconnexion. */
+  private stopped = false;
 
   constructor() {
     setInterval(() => this.checkStale(), 1000);
@@ -156,6 +158,7 @@ export class SensorsService {
 
   private scheduleReconnect(kind: SensorKind): void {
     clearTimeout(this.reconnectTimers[kind]);
+    if (this.stopped) return;
     this.reconnectTimers[kind] = setTimeout(() => {
       const saved = kind === 'trainer' ? this.data.trainer() : this.data.heartRate();
       if (saved && this.stateOf(kind)() === 'deconnecte') void this.connect(kind, saved);
@@ -168,6 +171,26 @@ export class SensorsService {
     await this.write(ftmsCommands.startOrResume());
     this.sentCommand = null;
     this.flushCommand();
+  }
+
+  /** Avant de quitter l'appli : relâche le trainer, déconnecte les capteurs, coupe les reconnexions. */
+  async shutdown(): Promise<void> {
+    this.stopped = true;
+    clearTimeout(this.reconnectTimers.trainer);
+    clearTimeout(this.reconnectTimers.hr);
+    await this.stopScan();
+    const trainer = this.data.trainer();
+    const hr = this.data.heartRate();
+    if (trainer && this.trainerState() === 'connecte') {
+      try {
+        await this.write(ftmsCommands.setSimulation(0));
+      } catch {
+        /* sans importance à la fermeture */
+      }
+    }
+    if (trainer) await this.backend.disconnect('trainer', trainer.id);
+    if (hr) await this.backend.disconnect('hr', hr.id);
+    this.log.info('Capteurs déconnectés (fermeture de l’appli)');
   }
 
   // --- Données ---

@@ -6,4 +6,9 @@
   `claude/suivi_projet_velo.md`.
 - Toute logique métier testable va dans `frontend/projects/core` (TypeScript pur, testé avec Vitest).
 - Interface : simple, gros éléments tactiles, lisible pendant l'effort (tablette Galaxy Tab A8 en paysage).
-- Séances de la bibliothèque : faciles, 20 à 30 min, jamais au-dessus de 75 % FTP (test unitaire dédié).
+- Appli universelle : la bibliothèque couvre tous les niveaux (4 niveaux : Facile, Modéré, Soutenu, Difficile).
+- Chaque séance fournie a une note de référence attribuée par Claude (`rating`, source « claude ») ;
+  l'algorithme `analyzeDifficulty` (core/difficulty.ts) doit retrouver le même niveau (test dédié).
+  En ajoutant une séance : la noter, puis vérifier le test ; recalibrer l'algorithme seulement si besoin.
+- Identifiants de séances stables : ils serviront aux programmes de plusieurs séances.
+- Interface : aussi utilisable sur téléphone (portrait et paysage).

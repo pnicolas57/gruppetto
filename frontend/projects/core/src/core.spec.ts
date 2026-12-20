@@ -6,7 +6,12 @@ import {
   SessionPoint,
   TEST_20MIN,
   WORKOUTS,
+  analyzeDifficulty,
   bestAverage,
+  findWorkout,
+  levelForScore,
+  rateWorkout,
+  workoutRating,
   compareVersions,
   computeFtpTest,
   estimateStartingFtp,
@@ -32,22 +37,65 @@ function points(powers: number[], seg = 0, cadence = 85): SessionPoint[] {
 }
 
 describe('bibliothèque de séances', () => {
-  it('ne contient que des séances de 20 à 30 minutes', () => {
+  it('contient 30 séances aux identifiants uniques', () => {
+    expect(WORKOUTS.length).toBe(30);
+    expect(new Set(WORKOUTS.map((w) => w.id)).size).toBe(30);
+  });
+
+  it('propose des séances de 20 à 75 minutes', () => {
     for (const w of WORKOUTS) {
-      const min = workoutDuration(w) / 60;
-      expect(min, w.id).toBeGreaterThanOrEqual(20);
-      expect(min, w.id).toBeLessThanOrEqual(30);
+      const m = workoutDuration(w) / 60;
+      expect(m, w.id).toBeGreaterThanOrEqual(20);
+      expect(m, w.id).toBeLessThanOrEqual(75);
     }
   });
 
-  it("ne dépasse jamais 75 % de la FTP", () => {
+  it('a une note de référence cohérente avec son niveau', () => {
     for (const w of WORKOUTS) {
-      for (const s of w.segments) expect(Math.max(s.start, s.end ?? 0), w.id).toBeLessThanOrEqual(0.75);
+      expect(w.rating?.source, w.id).toBe('claude');
+      expect(w.rating!.level, w.id).toBe(levelForScore(w.rating!.score));
     }
   });
 
-  it('a des identifiants uniques', () => {
-    expect(new Set(WORKOUTS.map((w) => w.id)).size).toBe(WORKOUTS.length);
+  it('couvre les 4 niveaux avec au moins 5 séances chacun', () => {
+    for (const level of [1, 2, 3, 4]) {
+      expect(WORKOUTS.filter((w) => w.rating!.level === level).length, `niveau ${level}`).toBeGreaterThanOrEqual(5);
+    }
+  });
+});
+
+describe('difficulté', () => {
+  it("l'algorithme retrouve le niveau de chaque séance de référence (écart de note ≤ 12)", () => {
+    for (const w of WORKOUTS) {
+      const d = analyzeDifficulty(w);
+      expect(d.level, `${w.id} : algo ${d.score}, Claude ${w.rating!.score}`).toBe(w.rating!.level);
+      expect(Math.abs(d.score - w.rating!.score), w.id).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it('classe les notes dans les 4 niveaux', () => {
+    expect(levelForScore(0)).toBe(1);
+    expect(levelForScore(25)).toBe(1);
+    expect(levelForScore(26)).toBe(2);
+    expect(levelForScore(51)).toBe(3);
+    expect(levelForScore(76)).toBe(4);
+    expect(levelForScore(100)).toBe(4);
+  });
+
+  it('note plus durement une séance plus intense ou plus longue', () => {
+    const base = findWorkout('endurance-30')!;
+    const harder = { ...base, segments: base.segments.map((s) => ({ ...s, start: s.start * 1.3 })) };
+    const longer = { ...base, segments: [...base.segments, ...base.segments] };
+    expect(analyzeDifficulty(harder).score).toBeGreaterThan(analyzeDifficulty(base).score);
+    expect(analyzeDifficulty(longer).score).toBeGreaterThan(analyzeDifficulty(base).score);
+  });
+
+  it("note automatiquement une séance sans note de référence", () => {
+    const { rating, ...imported } = findWorkout('seuil-4x6')!;
+    const auto = workoutRating(imported);
+    expect(auto.source).toBe('auto');
+    expect(auto.level).toBe(3);
+    expect(rateWorkout(imported).score).toBe(analyzeDifficulty(imported).score);
   });
 });
 
@@ -254,5 +302,6 @@ describe('divers', () => {
     expect(text).toContain('Intensité ajustée pendant la séance : -5 %');
     expect(text).toContain('120 W → 130 W (+10 W)');
     expect(text).toContain('Contexte : Je reprends le vélo en douceur.');
+    expect(text).toContain('Difficulté : niveau 1 Facile (note 16/100)');
   });
 });

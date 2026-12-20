@@ -3,6 +3,9 @@ import { RouterLink } from '@angular/router';
 import { formatDate } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { DiagnosticsService } from '../services/diagnostics.service';
+import { PlayerService } from '../services/player.service';
+import { SensorsService } from '../services/sensors.service';
+import { App } from '@capacitor/app';
 import { DeviceService } from '../services/device.service';
 import { UpdateService } from '../services/update.service';
 import { TopBar } from '../shared/top-bar';
@@ -135,6 +138,19 @@ const SOURCE_LABEL: Record<string, string> = {
             <p class="notice" [class.error]="m.error" [class.ok]="!m.error">{{ m.text }}</p>
           }
         </section>
+
+        <section class="panel grid">
+          <h2>Quitter l'application</h2>
+          <p class="muted small">
+            Déconnecte le home trainer et la ceinture, puis ferme Gruppetto (rien ne continue en arrière-plan).
+          </p>
+          @if (quitMessage(); as m) {
+            <p class="notice error">{{ m }}</p>
+          }
+          <button class="btn danger" (click)="quit()">
+            {{ confirmQuit() ? 'Toucher encore pour quitter' : 'Quitter Gruppetto' }}
+          </button>
+        </section>
       </div>
     </div>
   `,
@@ -203,6 +219,29 @@ export class SettingsPage {
   readonly update = inject(UpdateService);
   private readonly device = inject(DeviceService);
   private readonly diagnostics = inject(DiagnosticsService);
+  private readonly player = inject(PlayerService);
+  private readonly sensors = inject(SensorsService);
+  readonly confirmQuit = signal(false);
+  readonly quitMessage = signal<string | null>(null);
+
+  async quit(): Promise<void> {
+    this.quitMessage.set(null);
+    if (this.player.active) {
+      this.quitMessage.set("Une séance est en cours : termine-la avant de quitter l'application.");
+      return;
+    }
+    if (!this.device.native) {
+      this.quitMessage.set("Dans un navigateur, il suffit de fermer l'onglet.");
+      return;
+    }
+    if (!this.confirmQuit()) {
+      this.confirmQuit.set(true);
+      setTimeout(() => this.confirmQuit.set(false), 3000);
+      return;
+    }
+    await this.sensors.shutdown();
+    await App.exitApp();
+  }
   readonly contextSaved = signal(false);
   readonly reportCopied = signal(false);
 

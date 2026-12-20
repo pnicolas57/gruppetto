@@ -36,11 +36,42 @@ export interface StopCondition {
   seconds: number;
 }
 
+/** Grands types d'entraînement (pour l'affichage et, plus tard, les programmes). */
+export type WorkoutType =
+  | 'recuperation'
+  | 'endurance'
+  | 'technique'
+  | 'tempo'
+  | 'sweetspot'
+  | 'seuil'
+  | 'overunder'
+  | 'vo2max'
+  | 'anaerobie'
+  | 'pyramide'
+  | 'test'
+  | 'libre';
+
+/** Niveau de difficulté : 1 Facile, 2 Modéré, 3 Soutenu, 4 Difficile. */
+export type DifficultyLevel = 1 | 2 | 3 | 4;
+
+/**
+ * Note de difficulté d'une séance. « claude » : note de référence attribuée à la main
+ * pour les séances fournies ; « auto » : calculée par l'appli (séance importée ou créée).
+ */
+export interface WorkoutRating {
+  score: number;
+  level: DifficultyLevel;
+  source: 'claude' | 'auto';
+}
+
 export interface Workout {
+  /** Identifiant stable (réutilisé par les programmes de plusieurs séances). */
   id: string;
   name: string;
   description: string;
-  level: 1 | 2 | 3;
+  type: WorkoutType;
+  /** Absente pour les tests FTP et la sortie libre. */
+  rating?: WorkoutRating;
   category: WorkoutCategory;
   testType?: FtpTestType;
   /** Condition d'arrêt automatique, appliquée aux segments de type « test ». */

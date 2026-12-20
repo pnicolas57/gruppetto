@@ -10,6 +10,19 @@ import {
 } from '@gruppetto/core';
 import { BackupData, StorageBackend, createStorage, newId } from './storage';
 
+export type DurationFilter = 'toutes' | 'courte' | 'moyenne' | 'longue' | 'tres-longue';
+export type WorkoutSort = 'difficulte' | 'duree' | 'nom';
+
+/** Filtres et tri de l'écran Séances (mémorisés). */
+export interface WorkoutFilters {
+  /** Niveaux affichés ; vide = tous. */
+  levels: number[];
+  duration: DurationFilter;
+  sort: WorkoutSort;
+}
+
+export const DEFAULT_WORKOUT_FILTERS: WorkoutFilters = { levels: [], duration: 'toutes', sort: 'difficulte' };
+
 export interface SavedDevice {
   id: string;
   name: string;
@@ -33,6 +46,7 @@ export class DataService {
   readonly onboarded = signal(false);
   /** Contexte personnel ajouté à l'export pour Claude (objectifs, forme…). */
   readonly claudeContext = signal('');
+  readonly workoutFilters = signal<WorkoutFilters>(DEFAULT_WORKOUT_FILTERS);
   readonly ftpIsEstimate = computed(() => {
     const h = this.ftpHistory();
     return h.length === 0 || h[h.length - 1].source === 'estimation';
@@ -56,6 +70,11 @@ export class DataService {
     this.heartRate.set(s['heartRate'] ? JSON.parse(s['heartRate']) : null);
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
     this.claudeContext.set(s['claudeContext'] ?? '');
+    try {
+      this.workoutFilters.set({ ...DEFAULT_WORKOUT_FILTERS, ...JSON.parse(s['workoutFilters'] ?? '{}') });
+    } catch {
+      this.workoutFilters.set(DEFAULT_WORKOUT_FILTERS);
+    }
     const history = await this.storage.listFtp();
     await this.migrateExistingInstall(s, history);
     if (history.length === 0) {
@@ -102,6 +121,11 @@ export class DataService {
     const value = text.trim().slice(0, 1000);
     await this.storage.setSetting('claudeContext', value);
     this.claudeContext.set(value);
+  }
+
+  async setWorkoutFilters(f: WorkoutFilters): Promise<void> {
+    this.workoutFilters.set(f);
+    await this.storage.setSetting('workoutFilters', JSON.stringify(f));
   }
 
   async sessionCount(): Promise<number> {
