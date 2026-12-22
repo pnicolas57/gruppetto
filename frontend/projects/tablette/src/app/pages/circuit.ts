@@ -6,6 +6,7 @@ import {
   TRAINER_MAX_GRADE,
   courseRecords,
   courseStats,
+  courseTitle,
   estimateCourseTime,
   findCourse,
   formatDateTime,
@@ -25,7 +26,7 @@ import { TopBar } from '../shared/top-bar';
   imports: [TopBar, ElevationProfile, Stepper, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar [title]="course()?.name ?? 'Circuit'" />
+    <app-top-bar [title]="titleText()" />
     @if (course(); as c) {
       <div class="page grid">
         <div class="row head">
@@ -223,6 +224,10 @@ export class CircuitPage implements OnInit {
   private readonly sessions = signal<Session[]>([]);
 
   readonly course = computed(() => findCourse(this.id()) ?? null);
+  readonly titleText = computed(() => {
+    const c = this.course();
+    return c ? courseTitle(c) : 'Circuit';
+  });
   readonly stats = computed(() => courseStats(this.course()!));
   readonly profileHeight = computed(() => (window.innerWidth < 700 ? 140 : 200));
 

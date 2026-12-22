@@ -123,7 +123,12 @@ const LEVELS = [
     <ng-template #card let-c>
       <a class="card" [routerLink]="['/circuit', c.course.id]">
         <div class="row head">
-          <h3>{{ c.course.name }}</h3>
+          <h3>
+            {{ c.course.name }}
+            @if (c.course.from) {
+              <small class="from">par {{ c.course.from }}</small>
+            }
+          </h3>
           <span class="spacer"></span>
           @if (c.course.kind === 'genere') {
             <span class="tag num">{{ c.course.id }}</span>
@@ -173,6 +178,12 @@ const LEVELS = [
     }
     .head h3 {
       font-size: 22px;
+    }
+    .from {
+      display: block;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--muted);
     }
     .small {
       font-size: 14px;

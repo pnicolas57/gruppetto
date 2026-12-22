@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { TRAINER_MAX_GRADE, formatDuration } from '@gruppetto/core';
+import { TRAINER_MAX_GRADE, courseTitle, formatDuration } from '@gruppetto/core';
 import { CoursePlayerService } from '../services/course-player.service';
 import { SensorsService } from '../services/sensors.service';
 import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
@@ -23,7 +23,7 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
 
         <section class="top">
           <div class="panel">
-            <div class="muted name">{{ c.name }}</div>
+            <div class="muted name">{{ title(c) }}</div>
             <div class="left num">{{ km(player.remaining()) }} <small>km restants</small></div>
             <div class="muted num">
               {{ km(player.distance()) }} / {{ km(player.length()) }} km · altitude {{ player.elevation() }} m ·
@@ -405,6 +405,7 @@ export class CircuitRidePage implements OnInit {
   private readonly viewport = signal({ w: window.innerWidth, h: window.innerHeight });
 
   readonly fmt = formatDuration;
+  readonly title = courseTitle;
   readonly abs = Math.abs;
   readonly dec = (v: number) => v.toFixed(1).replace('.', ',');
   readonly km = (m: number) => (m / 1000).toFixed(2).replace('.', ',');

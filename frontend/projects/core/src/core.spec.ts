@@ -9,6 +9,7 @@ import {
   PROGRAMS,
   FAMOUS_CLIMBS,
   courseRecords,
+  courseTitle,
   estimateCourseTime,
   ridenCourseIds,
   advance,
@@ -483,6 +484,23 @@ describe('circuits', () => {
     expect(ballon.distanceM).toBe(16000);
     expect(ballon.topEle).toBeGreaterThan(1300);
     expect(ballon.topEle).toBeLessThan(1360);
+    // Nouvelles montées : longueur, sommet et dénivelé proches des données publiques.
+    const expected: [string, number, number, number][] = [
+      ['galibier-valloire', 18000, 2642, 1212],
+      ['galibier-lautaret', 8500, 2642, 587],
+      ['tourmalet-luz', 19000, 2115, 1404],
+      ['tourmalet-sainte-marie', 17200, 2115, 1268],
+      ['grand-colombier-culoz', 17400, 1498, 1250],
+    ];
+    for (const [id, len, top, gain] of expected) {
+      const st = stats(id);
+      expect(st.distanceM, id).toBe(len);
+      expect(Math.abs(st.topEle - top), id).toBeLessThanOrEqual(15);
+      expect(Math.abs(st.gainM - gain), id).toBeLessThanOrEqual(25);
+    }
+    expect(stats('grand-colombier-culoz').maxGrade).toBeGreaterThan(11);
+    expect(new Set(FAMOUS_CLIMBS.map((c) => c.id)).size).toBe(FAMOUS_CLIMBS.length);
+    expect(courseTitle(FAMOUS_CLIMBS.find((c) => c.id === 'tourmalet-luz')!)).toBe('Col du Tourmalet par Luz-Saint-Sauveur');
     for (const c of FAMOUS_CLIMBS) expect(courseStats(c).maxGrade, c.id).toBeLessThanOrEqual(16);
   });
 

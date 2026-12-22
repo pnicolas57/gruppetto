@@ -20,6 +20,8 @@ export interface Course {
   /** Identifiant stable : « alpe-dhuez »… ou le code du circuit généré (« COL2-4821 »). */
   id: string;
   name: string;
+  /** Montées célèbres : lieu de départ (« Bourg-d'Oisans »), pour distinguer les versants. */
+  from?: string;
   description: string;
   kind: CourseKind;
   /** Profil reconstitué à partir de données publiques (pas une trace GPS). */
@@ -170,6 +172,7 @@ export const FAMOUS_CLIMBS: readonly Course[] = [
   {
     id: 'alpe-dhuez',
     name: "Alpe d'Huez",
+    from: "Bourg-d'Oisans",
     description:
       "Par Bourg-d'Oisans et ses 21 virages numérotés, la montée la plus célèbre du Tour de France : un départ très raide, puis une pente régulière autour de 8 %. Record : 37 min 35 s (Marco Pantani, 1997).",
     kind: 'celebre',
@@ -188,8 +191,50 @@ export const FAMOUS_CLIMBS: readonly Course[] = [
     ]),
   },
   {
+    id: 'galibier-valloire',
+    name: 'Col du Galibier',
+    from: 'Valloire',
+    description:
+      "Par Valloire, le versant nord et ses 18 km : une première moitié irrégulière jusqu'à Plan Lachat, puis les lacets au-dessus de 2 000 m et un dernier kilomètre très raide après le tunnel, jusqu'à 2 642 m.",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(1430, [
+      km(1.0, 3),
+      km(2.0, 5),
+      km(2.0, 6.5),
+      km(2.0, 5.5),
+      km(1.5, 6),
+      km(1.5, 9),
+      km(2.0, 8),
+      km(2.0, 6.5),
+      km(2.0, 7.5),
+      km(1.0, 7.6),
+      km(0.7, 9.5),
+      km(0.3, 11.5),
+    ]),
+  },
+  {
+    id: 'galibier-lautaret',
+    name: 'Col du Galibier',
+    from: 'le col du Lautaret',
+    description:
+      "Par le col du Lautaret, le versant sud : plus court et régulier, autour de 6 à 7 % face aux glaciers de la Meije, avant un dernier kilomètre à plus de 10 % après le tunnel.",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(2058, [
+      km(1.0, 4.6),
+      km(2.0, 6.5),
+      km(2.0, 6.8),
+      km(2.0, 6.2),
+      km(0.5, 8),
+      km(0.7, 10),
+      km(0.3, 12.5),
+    ]),
+  },
+  {
     id: 'ventoux-bedoin',
     name: 'Mont Ventoux',
+    from: 'Bédoin',
     description:
       "Par Bédoin, le géant de Provence : une mise en jambes facile jusqu'à Saint-Estève, puis la forêt à plus de 9 % jusqu'au Chalet Reynard, et le final dans les cailloux, exposé au vent.",
     kind: 'celebre',
@@ -208,8 +253,76 @@ export const FAMOUS_CLIMBS: readonly Course[] = [
     ]),
   },
   {
+    id: 'tourmalet-luz',
+    name: 'Col du Tourmalet',
+    from: 'Luz-Saint-Sauveur',
+    description:
+      "Par Luz-Saint-Sauveur, le versant ouest : 19 km sans répit par Barèges et Super-Barèges, de plus en plus raide en approchant du plus haut col routier des Pyrénées (2 115 m).",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(711, [
+      km(2.0, 4),
+      km(2.0, 6.5),
+      km(2.0, 8),
+      km(2.0, 7),
+      km(1.0, 5.3),
+      km(2.0, 7),
+      km(2.0, 8),
+      km(2.0, 8.5),
+      km(2.0, 8.8),
+      km(1.0, 9.5),
+      km(1.0, 10),
+    ]),
+  },
+  {
+    id: 'tourmalet-sainte-marie',
+    name: 'Col du Tourmalet',
+    from: 'Sainte-Marie-de-Campan',
+    description:
+      "Par Sainte-Marie-de-Campan, le versant est, le plus emprunté par le Tour : une mise en route douce jusqu'à Gripp, puis 8 à 9 % presque sans interruption par La Mongie jusqu'au sommet.",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(850, [
+      km(1.5, 3),
+      km(2.5, 5),
+      km(1.0, 6.5),
+      km(2.0, 8.5),
+      km(2.0, 9),
+      km(2.0, 8.5),
+      km(1.0, 9.5),
+      km(1.0, 7),
+      km(1.2, 6.5),
+      km(1.0, 8.5),
+      km(1.0, 9),
+      km(1.0, 9.2),
+    ]),
+  },
+  {
+    id: 'grand-colombier-culoz',
+    name: 'Grand Colombier',
+    from: 'Culoz',
+    description:
+      "Par Culoz, le versant du Tour dans le Jura : des lacets très raides (jusqu'à 14 %) au-dessus du Rhône, un replat à mi-montée, puis une nouvelle rampe avant le col et sa vue sur le Mont-Blanc.",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(248, [
+      km(1.5, 4),
+      km(2.5, 7),
+      km(1.2, 9.5),
+      km(0.3, 13.5),
+      km(1.5, 9.7),
+      km(1.0, 9.5),
+      km(2.0, 3),
+      km(3.0, 9),
+      km(1.0, 10.5),
+      km(1.5, 7),
+      km(1.9, 4.2),
+    ]),
+  },
+  {
     id: 'grand-ballon',
     name: 'Grand Ballon',
+    from: 'Willer-sur-Thur',
     description:
       "Par Willer-sur-Thur, le plus haut sommet des Vosges : une montée agréable jusqu'au col Amic, puis 7 à 8 % jusqu'au sommet, souvent avec le vent de face à la fin.",
     kind: 'celebre',
@@ -338,6 +451,11 @@ export function generateCourse(spec: GeneratedSpec): Course {
     kind: 'genere',
     points: profileFromSections(Math.round(between(150, 600)), sections, 300),
   };
+}
+
+/** Nom complet d'un circuit : « Col du Tourmalet par Luz-Saint-Sauveur ». */
+export function courseTitle(c: Course): string {
+  return c.from ? `${c.name} par ${c.from}` : c.name;
 }
 
 /** Circuit par identifiant : montée célèbre ou code de circuit généré. */

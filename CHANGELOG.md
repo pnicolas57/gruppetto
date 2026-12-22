@@ -3,6 +3,14 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape C : 5 nouvelles montées célèbres
+
+- Col du Tourmalet par Luz-Saint-Sauveur (19 km, 1 404 m) et par Sainte-Marie-de-Campan (17,2 km, 1 265 m).
+- Grand Colombier par Culoz (17,4 km, 1 250 m, passages jusqu'à 13,5 %).
+- Col du Galibier par Valloire (18 km, 1 212 m) et par le col du Lautaret (8,5 km, 584 m).
+- Le point de départ (« par … ») distingue les versants d'un même col dans les listes, les écrans
+  et l'historique.
+
 ## 0.9 — étape C : circuits en mode simulation
 
 - Mode simulation : la pente du circuit est envoyée au home trainer (FTMS), la vitesse est calculée
