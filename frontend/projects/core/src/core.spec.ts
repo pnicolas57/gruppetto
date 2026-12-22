@@ -45,16 +45,16 @@ function points(powers: number[], seg = 0, cadence = 85): SessionPoint[] {
 }
 
 describe('bibliothèque de séances', () => {
-  it('contient 30 séances aux identifiants uniques', () => {
-    expect(WORKOUTS.length).toBe(30);
-    expect(new Set(WORKOUTS.map((w) => w.id)).size).toBe(30);
+  it('contient 60 séances aux identifiants uniques', () => {
+    expect(WORKOUTS.length).toBe(60);
+    expect(new Set(WORKOUTS.map((w) => w.id)).size).toBe(60);
   });
 
-  it('propose des séances de 20 à 75 minutes', () => {
+  it('propose des séances de 20 à 90 minutes', () => {
     for (const w of WORKOUTS) {
       const m = workoutDuration(w) / 60;
       expect(m, w.id).toBeGreaterThanOrEqual(20);
-      expect(m, w.id).toBeLessThanOrEqual(75);
+      expect(m, w.id).toBeLessThanOrEqual(90);
     }
   });
 
@@ -65,9 +65,9 @@ describe('bibliothèque de séances', () => {
     }
   });
 
-  it('couvre les 4 niveaux avec au moins 5 séances chacun', () => {
+  it('couvre les 4 niveaux avec au moins 12 séances chacun', () => {
     for (const level of [1, 2, 3, 4]) {
-      expect(WORKOUTS.filter((w) => w.rating!.level === level).length, `niveau ${level}`).toBeGreaterThanOrEqual(5);
+      expect(WORKOUTS.filter((w) => w.rating!.level === level).length, `niveau ${level}`).toBeGreaterThanOrEqual(12);
     }
   });
 });
@@ -78,6 +78,29 @@ describe('difficulté', () => {
       const d = analyzeDifficulty(w);
       expect(d.level, `${w.id} : algo ${d.score}, Claude ${w.rating!.score}`).toBe(w.rating!.level);
       expect(Math.abs(d.score - w.rating!.score), w.id).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it('note toujours plus haut la version plus longue ou plus dure d\'une même séance', () => {
+    const pairs: [string, string][] = [
+      ['sweetspot-90', 'sweetspot-3x15'],
+      ['sweetspot-3x15', 'sweetspot-3x10'],
+      ['sweetspot-2x20', 'sweetspot-2x15'],
+      ['seuil-3x15', 'seuil-2x20'],
+      ['seuil-2x20', 'seuil-4x6'],
+      ['endurance-90', 'endurance-75'],
+      ['endurance-75', 'endurance-60'],
+      ['endurance-60', 'endurance-facile-40'],
+      ['billat-30-30-3x10', 'trente-trente'],
+      ['quarante-vingt', 'quarante-vingt-doux'],
+      ['overunder-3x12', 'overunder-3x9'],
+      ['tempo-1x45', 'tempo-continu-45'],
+      ['norvegien-4x4', 'vo2-8x1'],
+    ];
+    for (const [harder, easier] of pairs) {
+      expect(analyzeDifficulty(findWorkout(harder)!).score, `${harder} > ${easier}`).toBeGreaterThan(
+        analyzeDifficulty(findWorkout(easier)!).score,
+      );
     }
   });
 

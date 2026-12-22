@@ -70,11 +70,12 @@ const clamp100 = (v: number) => Math.max(0, Math.min(100, v));
 
 /**
  * Note de difficulté d'une séance, de 0 à 100, à partir de son seul profil :
- * - charge (30 %) : TSS prévu, 100 points à 70 de TSS ;
- * - intensité (45 %) : puissance normalisée, 0 point à 45 % FTP, 100 points à 85 % FTP ;
- * - pics (25 %) : minutes au-dessus de 90 % (×0,5), 105 % (×2) et 120 % FTP (×3),
- *   plus 1,5 point par effort au-dessus du seuil.
- * Pondérations et seuils calibrés sur les 30 séances de référence notées par Claude.
+ * - charge (40 %) : TSS prévu, 100 points à 100 de TSS ;
+ * - intensité (40 %) : puissance normalisée, 0 point à 45 % FTP, 100 points à 80 % FTP ;
+ * - pics (20 %) : intensité accumulée au-dessus de 85 %, 100 % et 120 % FTP (en « minutes × dépassement »,
+ *   ce qui évite l'effet de seuil d'un simple comptage), plus 1 point par effort au-dessus du seuil (15 au plus).
+ * Pondérations et seuils calibrés sur les 60 séances de référence notées par Claude, avec une contrainte de
+ * cohérence : la version plus longue d'une même séance n'est jamais notée plus bas.
  */
 export function analyzeDifficulty(w: Workout): DifficultyBreakdown {
   const profile = expandWorkout(w);
@@ -82,15 +83,16 @@ export function analyzeDifficulty(w: Workout): DifficultyBreakdown {
   const np = normalizedPower(profile);
   const tss = (seconds / 3600) * np * np * 100;
   const above = (x: number) => profile.filter((p) => p >= x).length / 60;
+  const excess = (x: number) => profile.reduce((a, p) => a + Math.max(0, p - x), 0) / 60;
   const minutesAbove90 = above(0.9);
   const minutesAbove105 = above(1.05);
   const minutesAbove120 = above(1.2);
   const hardEfforts = w.segments.filter((s) => s.mode !== 'free' && Math.max(s.start, s.end ?? 0) >= 1.0).length;
 
-  const load = clamp100((tss / 70) * 100);
-  const intensity = clamp100(((np - 0.45) / 0.4) * 100);
-  const peaks = clamp100(minutesAbove90 * 0.5 + minutesAbove105 * 2 + minutesAbove120 * 3 + hardEfforts * 1.5);
-  const score = Math.round(clamp100(0.3 * load + 0.45 * intensity + 0.25 * peaks));
+  const load = clamp100(tss);
+  const intensity = clamp100(((np - 0.45) / 0.35) * 100);
+  const peaks = clamp100(9 * excess(0.85) + 24 * excess(1.0) + 6 * excess(1.2) + Math.min(hardEfforts, 15));
+  const score = Math.round(clamp100(0.4 * load + 0.4 * intensity + 0.2 * peaks));
 
   return {
     durationMin: Math.round(seconds / 60),

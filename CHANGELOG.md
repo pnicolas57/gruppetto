@@ -3,6 +3,16 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape D3 : 60 séances
+
+- 30 nouvelles séances (60 au total, de 20 à 90 min, 15 / 16 / 14 / 15 par niveau), dont les grands
+  protocoles de la recherche et du coaching réécrits pour Gruppetto : 30/15 (d'après Rønnestad),
+  15/15 et 30/30 longs (d'après Billat), Tabata, 40/20, 4 × 4 norvégien, 4 × 8 longs (d'après Seiler),
+  over-under 3 × 12, seuil progressif, sprints de 6 s, moulinette, fartlek, sortie longue…
+- Algorithme de difficulté recalibré sur les 60 notes de référence : intensité comptée progressivement
+  au-dessus de 85 % (plus d'effet de seuil), charge moins vite plafonnée, et cohérence garantie
+  (la version plus longue d'une même séance est toujours notée plus haut).
+
 ## 0.9 — étape D2 : éditeur de séances
 
 - Créer ses propres séances, de zéro ou en dupliquant une séance existante.
