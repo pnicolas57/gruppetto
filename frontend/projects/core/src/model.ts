@@ -26,6 +26,8 @@ export interface Segment {
 }
 
 export type WorkoutCategory = 'seance' | 'test' | 'libre';
+/** Une séance enregistrée peut aussi être un circuit joué en mode simulation. */
+export type SessionCategory = WorkoutCategory | 'circuit';
 
 export type FtpTestType = 'rampe' | '20min';
 
@@ -92,6 +94,10 @@ export interface SessionPoint {
   target: number | null;
   /** Index du segment de la séance. */
   seg: number;
+  /** Circuits : distance parcourue (m), vitesse virtuelle (km/h), pente réelle (%). */
+  dist?: number;
+  speed?: number;
+  grade?: number;
 }
 
 export type SyncStatus = 'local' | 'pending' | 'synced';
@@ -130,7 +136,7 @@ export interface Session {
   endedAt: string | null;
   workoutId: string;
   workoutName: string;
-  category: WorkoutCategory;
+  category: SessionCategory;
   ftp: number;
   weightKg: number | null;
   status: 'in_progress' | 'done';
@@ -143,7 +149,27 @@ export interface Session {
   intensity: number;
   /** Séance faite dans le cadre d'un programme (semaine et séance à partir de 0). */
   program?: SessionProgramRef;
+  /** Circuit joué en mode simulation. */
+  course?: SessionCourseRef;
   syncStatus: SyncStatus;
+}
+
+export interface SessionCourseRef {
+  courseId: string;
+  courseName: string;
+  /** Longueur du circuit (m) et dénivelé positif (m). */
+  lengthM: number;
+  gainM: number;
+  /** Distance réellement parcourue (m). */
+  distanceM: number;
+  /** Circuit terminé jusqu'à l'arrivée. */
+  completed: boolean;
+  /** Temps pour aller au bout (s), si terminé. */
+  timeSec: number | null;
+  /** Réglage « pentes ressenties » (50 à 100 %). Les temps ne se comparent qu'à réglage égal. */
+  feltPct: number;
+  /** Masse cycliste utilisée pour le calcul de la vitesse (kg). */
+  riderKg: number;
 }
 
 export interface SessionProgramRef {

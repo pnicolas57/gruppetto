@@ -15,6 +15,8 @@ export interface ExportContext {
   workout?: Workout;
   /** Avancement du programme dont fait partie la séance. */
   program?: { name: string; week: number; weeks: number; slot: number; slots: number; done: number; total: number };
+  /** Circuits : meilleur temps (s) à réglage égal, et nombre de passages terminés. */
+  courseBest?: { timeSec: number; count: number };
 }
 
 /** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude. */
@@ -22,7 +24,28 @@ export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
   const lines: string[] = [];
   const sum = s.summary;
   lines.push(`Séance Gruppetto du ${formatDateTime(s.startedAt)}`);
-  lines.push(`Type : ${s.workoutName}${s.category === 'test' ? ' (test FTP)' : ''}`);
+  lines.push(`Type : ${s.workoutName}${s.category === 'test' ? ' (test FTP)' : ''}${s.course ? ' (circuit en mode simulation)' : ''}`);
+  if (s.course) {
+    const c = s.course;
+    const km = (m: number) => formatDecimal(m / 1000, 1);
+    lines.push(
+      `Circuit : ${km(c.lengthM)} km, ${c.gainM} m de dénivelé positif — ${
+        c.completed && c.timeSec !== null
+          ? `bouclé en ${formatDuration(c.timeSec)}`
+          : `arrêté à ${km(c.distanceM)} km`
+      } (pentes ressenties ${c.feltPct} %, vitesse calculée pour ${c.riderKg} kg)`,
+    );
+    if (ctx.courseBest && c.completed && c.timeSec !== null) {
+      const b = ctx.courseBest;
+      lines.push(
+        b.count <= 1
+          ? 'Premier passage terminé sur ce circuit'
+          : b.timeSec >= c.timeSec
+            ? `Nouveau record sur ce circuit (${b.count} passages terminés)`
+            : `Meilleur temps sur ce circuit : ${formatDuration(b.timeSec)} (${b.count} passages terminés)`,
+      );
+    }
+  }
   const workout = s.category === 'seance' ? (ctx.workout ?? findWorkout(s.workoutId)) : undefined;
   if (workout) {
     const r = workoutRating(workout);

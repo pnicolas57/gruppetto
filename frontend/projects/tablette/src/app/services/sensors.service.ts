@@ -13,7 +13,7 @@ import { FoundDevice, SensorBackend, SensorKind, createSensorBackend } from './s
 
 export type LinkState = 'absent' | 'deconnecte' | 'connexion' | 'connecte';
 
-type TrainerCommand = { type: 'erg'; watts: number } | { type: 'free' };
+type TrainerCommand = { type: 'erg'; watts: number } | { type: 'free' } | { type: 'sim'; grade: number };
 
 interface Sample {
   at: number;
@@ -274,13 +274,22 @@ export class SensorsService {
     this.flushCommand();
   }
 
+  /** Mode simulation : pente en % (déjà bornée aux limites du trainer), envoyée au dixième près. */
+  setSimulation(gradePct: number): void {
+    this.command = { type: 'sim', grade: Math.round(gradePct * 10) / 10 };
+    this.flushCommand();
+  }
+
   private flushCommand(): void {
     if (!this.command || this.trainerState() !== 'connecte') return;
     const key = JSON.stringify(this.command);
     if (key === this.sentCommand) return;
     this.sentCommand = key;
+    const c = this.command;
     const view =
-      this.command.type === 'erg' ? ftmsCommands.setTargetPower(this.command.watts) : ftmsCommands.setSimulation(0);
+      c.type === 'erg'
+        ? ftmsCommands.setTargetPower(c.watts)
+        : ftmsCommands.setSimulation(c.type === 'sim' ? c.grade : 0);
     void this.write(view);
   }
 

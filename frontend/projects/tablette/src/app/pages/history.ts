@@ -30,6 +30,8 @@ import { TopBar } from '../shared/top-bar';
                   {{ s.workoutName }}
                   @if (s.category === 'test') {
                     <span class="tag">test</span>
+                  } @else if (s.course; as c) {
+                    <span class="tag">{{ c.completed ? 'circuit' : 'circuit non terminé' }}</span>
                   }
                 </div>
                 <div class="muted">{{ date(s.startedAt) }}</div>

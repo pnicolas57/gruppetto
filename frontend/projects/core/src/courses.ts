@@ -1,0 +1,409 @@
+import { Session } from './model';
+import { advance, riderModel } from './physics';
+
+/**
+ * Circuits avec relief, joués en mode simulation : la pente est envoyée au home trainer et la vitesse
+ * est calculée à partir de la puissance. Un circuit est un profil (distance, altitude) échantillonné.
+ */
+
+export type CourseKind = 'celebre' | 'genere';
+export type GeneratedType = 'plat' | 'vallonne' | 'montagne' | 'col';
+
+export interface ProfilePoint {
+  /** Distance depuis le départ (m). */
+  d: number;
+  /** Altitude (m). */
+  ele: number;
+}
+
+export interface Course {
+  /** Identifiant stable : « alpe-dhuez »… ou le code du circuit généré (« COL2-4821 »). */
+  id: string;
+  name: string;
+  description: string;
+  kind: CourseKind;
+  /** Profil reconstitué à partir de données publiques (pas une trace GPS). */
+  reconstructed?: boolean;
+  points: ProfilePoint[];
+}
+
+export interface CourseStats {
+  distanceM: number;
+  gainM: number;
+  lossM: number;
+  startEle: number;
+  topEle: number;
+  /** Pente moyenne des parties montantes (%). */
+  avgClimbGrade: number;
+  /** Pente maximale sur 100 m (%). */
+  maxGrade: number;
+}
+
+/** Tronçon de description : longueur (m) et pente moyenne (%). */
+export interface Section {
+  lengthM: number;
+  grade: number;
+}
+
+const STEP_M = 50;
+
+/** Profil échantillonné tous les 50 m à partir de tronçons, avec des transitions de pente adoucies. */
+export function profileFromSections(startEle: number, sections: Section[], smoothM = 150): ProfilePoint[] {
+  const total = sections.reduce((a, s) => a + s.lengthM, 0);
+  const n = Math.round(total / STEP_M);
+  // Pente brute à chaque pas.
+  const raw: number[] = [];
+  let acc = 0;
+  let idx = 0;
+  for (let i = 0; i < n; i++) {
+    const mid = i * STEP_M + STEP_M / 2;
+    while (idx < sections.length - 1 && mid > acc + sections[idx].lengthM) {
+      acc += sections[idx].lengthM;
+      idx++;
+    }
+    raw.push(sections[idx].grade);
+  }
+  // Lissage par moyenne glissante (pas de marche brutale de pente).
+  const half = Math.max(0, Math.round(smoothM / STEP_M / 2));
+  const smooth = raw.map((_, i) => {
+    let s = 0;
+    let c = 0;
+    for (let j = i - half; j <= i + half; j++) {
+      if (j >= 0 && j < raw.length) {
+        s += raw[j];
+        c++;
+      }
+    }
+    return s / c;
+  });
+  // Correction pour conserver le dénivelé exact des tronçons malgré le lissage.
+  const rawGain = raw.reduce((a, g) => a + (g * STEP_M) / 100, 0);
+  const smoothGain = smooth.reduce((a, g) => a + (g * STEP_M) / 100, 0);
+  const correction = (rawGain - smoothGain) / (n * STEP_M);
+  const points: ProfilePoint[] = [{ d: 0, ele: startEle }];
+  let ele = startEle;
+  for (let i = 0; i < n; i++) {
+    ele += ((smooth[i] / 100) + correction) * STEP_M;
+    points.push({ d: (i + 1) * STEP_M, ele: Math.round(ele * 10) / 10 });
+  }
+  return points;
+}
+
+export function courseLength(c: Course): number {
+  return c.points[c.points.length - 1]?.d ?? 0;
+}
+
+/** Altitude à une distance (interpolation linéaire). */
+export function elevationAt(c: Course, d: number): number {
+  const pts = c.points;
+  if (d <= 0) return pts[0].ele;
+  if (d >= courseLength(c)) return pts[pts.length - 1].ele;
+  let lo = 0;
+  let hi = pts.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].d <= d) lo = mid;
+    else hi = mid;
+  }
+  const a = pts[lo];
+  const b = pts[hi];
+  return a.ele + ((b.ele - a.ele) * (d - a.d)) / (b.d - a.d);
+}
+
+/** Pente (%) autour d'une distance, moyennée sur une fenêtre (par défaut 50 m). */
+export function gradeAt(c: Course, d: number, windowM = 50): number {
+  const len = courseLength(c);
+  const a = Math.max(0, Math.min(len - windowM, d - windowM / 2));
+  const b = Math.min(len, a + windowM);
+  if (b <= a) return 0;
+  return ((elevationAt(c, b) - elevationAt(c, a)) / (b - a)) * 100;
+}
+
+export function courseStats(c: Course): CourseStats {
+  let gain = 0;
+  let loss = 0;
+  let climbDist = 0;
+  let climbGain = 0;
+  const pts = c.points;
+  for (let i = 1; i < pts.length; i++) {
+    const de = pts[i].ele - pts[i - 1].ele;
+    const dd = pts[i].d - pts[i - 1].d;
+    if (de > 0) {
+      gain += de;
+      climbGain += de;
+      climbDist += dd;
+    } else loss -= de;
+  }
+  let maxGrade = 0;
+  for (let d = 0; d + 100 <= courseLength(c); d += 50) maxGrade = Math.max(maxGrade, gradeAt(c, d + 50, 100));
+  return {
+    distanceM: courseLength(c),
+    gainM: Math.round(gain),
+    lossM: Math.round(loss),
+    startEle: Math.round(pts[0].ele),
+    topEle: Math.round(Math.max(...pts.map((p) => p.ele))),
+    avgClimbGrade: climbDist ? Math.round((climbGain / climbDist) * 1000) / 10 : 0,
+    maxGrade: Math.round(maxGrade * 10) / 10,
+  };
+}
+
+// --- Pente envoyée au home trainer ---
+
+/** Limites de simulation du Wahoo Kickr Core (données du constructeur). */
+export const TRAINER_MAX_GRADE = 16;
+export const TRAINER_MIN_GRADE = -10;
+
+/**
+ * Pente à envoyer au trainer : pente réelle × « pentes ressenties » (50 à 100 %), bornée aux limites
+ * du trainer. Les descentes ne sont pas réduites (elles allègent déjà la résistance).
+ */
+export function trainerGrade(realGrade: number, feltScale = 1): number {
+  const scaled = realGrade > 0 ? realGrade * feltScale : realGrade;
+  return Math.round(Math.max(TRAINER_MIN_GRADE, Math.min(TRAINER_MAX_GRADE, scaled)) * 10) / 10;
+}
+
+// --- Montées célèbres (profils reconstitués à partir de données publiques) ---
+
+const km = (lengthKm: number, grade: number): Section => ({ lengthM: Math.round(lengthKm * 1000), grade });
+
+export const FAMOUS_CLIMBS: readonly Course[] = [
+  {
+    id: 'alpe-dhuez',
+    name: "Alpe d'Huez",
+    description:
+      "Par Bourg-d'Oisans et ses 21 virages numérotés, la montée la plus célèbre du Tour de France : un départ très raide, puis une pente régulière autour de 8 %. Record : 37 min 35 s (Marco Pantani, 1997).",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(720, [
+      km(0.8, 2),
+      km(0.3, 12.5),
+      km(1.7, 10.5),
+      km(2.0, 9),
+      km(2.0, 8.5),
+      km(1.5, 9.5),
+      km(1.5, 7),
+      km(2.0, 8.5),
+      km(1.5, 6.5),
+      km(0.5, 3),
+    ]),
+  },
+  {
+    id: 'ventoux-bedoin',
+    name: 'Mont Ventoux',
+    description:
+      "Par Bédoin, le géant de Provence : une mise en jambes facile jusqu'à Saint-Estève, puis la forêt à plus de 9 % jusqu'au Chalet Reynard, et le final dans les cailloux, exposé au vent.",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(335, [
+      km(6.5, 4.4),
+      km(2.0, 9.5),
+      km(2.0, 9.7),
+      km(2.0, 9.3),
+      km(2.0, 8.8),
+      km(0.8, 3),
+      km(2.0, 7.5),
+      km(2.0, 8.2),
+      km(1.0, 8.8),
+      km(1.0, 10.5),
+    ]),
+  },
+  {
+    id: 'grand-ballon',
+    name: 'Grand Ballon',
+    description:
+      "Par Willer-sur-Thur, le plus haut sommet des Vosges : une montée agréable jusqu'au col Amic, puis 7 à 8 % jusqu'au sommet, souvent avec le vent de face à la fin.",
+    kind: 'celebre',
+    reconstructed: true,
+    points: profileFromSections(368, [
+      km(1.0, 3),
+      km(6.0, 5.5),
+      km(0.5, 2),
+      km(4.0, 7),
+      km(1.5, 5),
+      km(3.0, 7.8),
+    ]),
+  },
+];
+
+// --- Circuits générés (déterministes : un même code redonne le même circuit) ---
+
+export const GENERATED_TYPES: readonly { type: GeneratedType; label: string; letters: string; description: string }[] = [
+  { type: 'plat', label: 'Plat', letters: 'PLA', description: 'Faux plats et petites bosses, pour rouler vite.' },
+  { type: 'vallonne', label: 'Vallonné', letters: 'VAL', description: 'Une succession de bosses courtes.' },
+  { type: 'montagne', label: 'Montagne', letters: 'MON', description: 'Plusieurs longues montées et leurs descentes.' },
+  { type: 'col', label: 'Col', letters: 'COL', description: 'Une approche, puis une grande montée jusqu’au sommet.' },
+];
+
+/** Générateur pseudo-aléatoire reproductible (mulberry32). */
+function rng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+export interface GeneratedSpec {
+  type: GeneratedType;
+  level: 1 | 2 | 3;
+  seed: number;
+}
+
+/** Code d'un circuit généré : type, niveau et numéro (« COL2-4821 »). */
+export function courseCode(spec: GeneratedSpec): string {
+  const letters = GENERATED_TYPES.find((t) => t.type === spec.type)!.letters;
+  return `${letters}${spec.level}-${spec.seed.toString().padStart(4, '0')}`;
+}
+
+export function parseCourseCode(code: string): GeneratedSpec | null {
+  const m = /^([A-Z]{3})([1-3])-(\d{1,4})$/.exec(code.trim().toUpperCase());
+  if (!m) return null;
+  const t = GENERATED_TYPES.find((x) => x.letters === m[1]);
+  if (!t) return null;
+  return { type: t.type, level: Number(m[2]) as 1 | 2 | 3, seed: Number(m[3]) };
+}
+
+/** Nouveau numéro de circuit (0 à 9999). */
+export function randomSeed(random = Math.random): number {
+  return Math.floor(random() * 10000);
+}
+
+const LEVEL_LABELS = ['', 'facile', 'moyen', 'difficile'];
+
+export function generateCourse(spec: GeneratedSpec): Course {
+  const r = rng(hash(courseCode(spec)));
+  const between = (a: number, b: number) => a + (b - a) * r();
+  const L = spec.level - 1;
+  const sections: Section[] = [];
+  const add = (lengthKm: number, grade: number) => sections.push(km(Math.max(0.2, lengthKm), Math.round(grade * 10) / 10));
+  let totalKm = 0;
+  const push = (lengthKm: number, grade: number) => {
+    add(lengthKm, grade);
+    totalKm += lengthKm;
+  };
+
+  if (spec.type === 'plat') {
+    const target = [15, 25, 40][L];
+    while (totalKm < target) push(between(0.6, 2.5), between(-1.5, [1.5, 2.5, 3.5][L]));
+  } else if (spec.type === 'vallonne') {
+    const target = [15, 25, 35][L];
+    const maxG = [5, 7, 9][L];
+    push(between(1, 2), between(0, 1));
+    while (totalKm < target) {
+      const climb = between(0.5, [1.5, 2.5, 3][L]);
+      const g = between(3, maxG);
+      push(climb, g);
+      push(between(0.3, 1), between(1, 3)); // replat
+      push(climb * between(0.8, 1.3), -between(3, maxG)); // descente
+      push(between(0.5, 2), between(-1, 1));
+    }
+  } else if (spec.type === 'montagne') {
+    const climbs = [2, 3, 4][L];
+    const maxAvg = [6, 7.5, 9][L];
+    push(between(2, 4), between(0, 1.5));
+    for (let i = 0; i < climbs; i++) {
+      const lenKm = between(3, [6, 9, 12][L]);
+      const avg = between(4.5, maxAvg);
+      // Montée en tronçons d'un kilomètre qui varient autour de la moyenne.
+      for (let k = 0; k < Math.round(lenKm); k++) push(1, Math.max(2, avg + between(-1.5, 1.5)));
+      if (i < climbs - 1) {
+        push(between(0.3, 0.8), between(0, 2));
+        push(lenKm * between(0.7, 1), -between(4, 7));
+        push(between(1, 3), between(-0.5, 1));
+      }
+    }
+  } else {
+    const lenKm = [6, 12, 18][L];
+    const avg = [5, 6.5, 8][L];
+    push(between(2, 5), between(0, 1.5));
+    for (let k = 0; k < lenKm; k++) push(1, Math.max(2.5, Math.min(14, avg + between(-2, 2))));
+    push(0.5, between(1, 3));
+  }
+
+  const t = GENERATED_TYPES.find((x) => x.type === spec.type)!;
+  const code = courseCode(spec);
+  return {
+    id: code,
+    name: `${t.label} ${LEVEL_LABELS[spec.level]} n° ${spec.seed}`,
+    description: `${t.description} Code ${code} : le même code redonne toujours ce circuit, pour comparer tes temps.`,
+    kind: 'genere',
+    points: profileFromSections(Math.round(between(150, 600)), sections, 300),
+  };
+}
+
+/** Circuit par identifiant : montée célèbre ou code de circuit généré. */
+export function findCourse(id: string): Course | undefined {
+  const famous = FAMOUS_CLIMBS.find((c) => c.id === id);
+  if (famous) return famous;
+  const spec = parseCourseCode(id);
+  return spec ? generateCourse(spec) : undefined;
+}
+
+// --- Temps et records ---
+
+
+/** Temps estimé (s) pour boucler un circuit à puissance constante. */
+export function estimateCourseTime(c: Course, watts: number, riderKg: number | null): number {
+  const m = riderModel(riderKg);
+  const len = courseLength(c);
+  let v = 0;
+  let d = 0;
+  let t = 0;
+  while (d < len && t < 6 * 3600) {
+    const r = advance(v, watts, gradeAt(c, d), m);
+    v = r.speed;
+    d += r.distance;
+    t++;
+  }
+  return t;
+}
+
+export interface CourseRecord {
+  sessionId: string;
+  date: string;
+  timeSec: number;
+  avgPower: number | null;
+  feltPct: number;
+}
+
+/** Passages terminés d'un circuit, du plus rapide au plus lent (à « pentes ressenties » donné, si précisé). */
+export function courseRecords(sessions: readonly Session[], courseId: string, feltPct?: number): CourseRecord[] {
+  return sessions
+    .filter(
+      (s) =>
+        s.status === 'done' &&
+        s.course?.courseId === courseId &&
+        s.course.completed &&
+        s.course.timeSec !== null &&
+        (feltPct === undefined || s.course.feltPct === feltPct),
+    )
+    .map((s) => ({
+      sessionId: s.id,
+      date: s.startedAt,
+      timeSec: s.course!.timeSec!,
+      avgPower: s.summary?.avgPower ?? null,
+      feltPct: s.course!.feltPct,
+    }))
+    .sort((a, b) => a.timeSec - b.timeSec);
+}
+
+/** Circuits déjà roulés (le plus récent d'abord), pour les retrouver facilement. */
+export function ridenCourseIds(sessions: readonly Session[]): string[] {
+  const seen: string[] = [];
+  [...sessions]
+    .filter((s) => s.course)
+    .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+    .forEach((s) => {
+      if (!seen.includes(s.course!.courseId)) seen.push(s.course!.courseId);
+    });
+  return seen;
+}

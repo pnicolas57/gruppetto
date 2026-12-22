@@ -5,6 +5,8 @@ export * from './difficulty';
 export * from './workouts';
 export * from './custom-workouts';
 export * from './programs';
+export * from './physics';
+export * from './courses';
 export * from './player';
 export * from './ftp-test';
 export * from './ftms';

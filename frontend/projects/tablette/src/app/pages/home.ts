@@ -83,6 +83,10 @@ import { SensorPills } from '../shared/sensor-pills';
             <span class="t-title">Programmes</span>
             <span class="t-sub">Des semaines de séances à suivre</span>
           </a>
+          <a class="tile" routerLink="/circuits">
+            <span class="t-title">Circuits</span>
+            <span class="t-sub">Montées célèbres et circuits générés</span>
+          </a>
           <a class="tile" routerLink="/libre">
             <span class="t-title">Sortie libre</span>
             <span class="t-sub">Puissance fixe, réglable à ±10 W</span>
@@ -91,7 +95,7 @@ import { SensorPills } from '../shared/sensor-pills';
             <span class="t-title">Test FTP</span>
             <span class="t-sub">Rampe ou 20 minutes</span>
           </a>
-          <a class="tile wide" routerLink="/historique">
+          <a class="tile" routerLink="/historique">
             <span class="t-title">Historique</span>
             <span class="t-sub">Mes séances et l'export pour Claude</span>
           </a>

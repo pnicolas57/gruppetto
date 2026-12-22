@@ -1,0 +1,323 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
+import {
+  Course,
+  CourseStats,
+  FAMOUS_CLIMBS,
+  GENERATED_TYPES,
+  GeneratedType,
+  Session,
+  courseCode,
+  courseRecords,
+  courseStats,
+  findCourse,
+  formatDuration,
+  generateCourse,
+  parseCourseCode,
+  randomSeed,
+  ridenCourseIds,
+} from '@gruppetto/core';
+import { DataService } from '../services/data.service';
+import { ElevationProfile } from '../shared/elevation-profile';
+import { TopBar } from '../shared/top-bar';
+
+interface Card {
+  course: Course;
+  stats: CourseStats;
+  best: number | null;
+}
+
+const LEVELS = [
+  { level: 1 as const, label: 'Facile' },
+  { level: 2 as const, label: 'Moyen' },
+  { level: 3 as const, label: 'Difficile' },
+];
+
+/** Circuits : montées célèbres, générateur et circuits déjà roulés. */
+@Component({
+  selector: 'app-circuits',
+  imports: [TopBar, RouterLink, ElevationProfile, NgTemplateOutlet],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-top-bar title="Circuits" />
+    <div class="page">
+      <p class="muted intro">
+        En mode simulation, le home trainer reproduit la pente du circuit : c'est toi qui choisis ton braquet et
+        ta puissance, et ta vitesse est calculée à partir de ton poids et de la pente.
+      </p>
+
+      <h2>Montées célèbres</h2>
+      <div class="list">
+        @for (c of famous(); track c.course.id) {
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+        }
+      </div>
+
+      <h2>Générer un circuit</h2>
+      <section class="panel gen">
+        <div class="frow">
+          <span class="flabel">Type</span>
+          <div class="chips">
+            @for (t of types; track t.type) {
+              <button class="chip" [class.on]="type() === t.type" (click)="setType(t.type)">{{ t.label }}</button>
+            }
+          </div>
+        </div>
+        <p class="muted desc">{{ typeDescription() }}</p>
+        <div class="frow">
+          <span class="flabel">Niveau</span>
+          <div class="chips">
+            @for (l of levels; track l.level) {
+              <button class="chip" [class.on]="level() === l.level" (click)="setLevel(l.level)">{{ l.label }}</button>
+            }
+          </div>
+          <span class="spacer"></span>
+          <button class="btn primary" (click)="reroll()">Autre circuit</button>
+        </div>
+
+        @if (preview(); as p) {
+          <a class="preview" [routerLink]="['/circuit', p.course.id]">
+            <div class="row">
+              <b>{{ p.course.name }}</b>
+              <span class="tag num">{{ p.course.id }}</span>
+              <span class="spacer"></span>
+              <span class="muted num">{{ statLine(p.stats) }}</span>
+            </div>
+            <app-elevation-profile [course]="p.course" [height]="90" />
+          </a>
+          <div class="row">
+            <span class="muted small">Le code redonne toujours le même circuit, pour comparer tes temps.</span>
+            <span class="spacer"></span>
+            <a class="btn small primary" [routerLink]="['/circuit', p.course.id]">Voir ce circuit</a>
+          </div>
+        }
+
+        <div class="frow code">
+          <span class="flabel">J'ai un code</span>
+          <input
+            type="text"
+            placeholder="COL2-4821"
+            [value]="code()"
+            (input)="code.set($any($event.target).value)"
+            (keyup.enter)="openCode()"
+            autocapitalize="characters"
+          />
+          <button class="btn small" (click)="openCode()" [disabled]="!code().trim()">Ouvrir</button>
+        </div>
+        @if (codeError()) {
+          <p class="notice error">Code inconnu. Un code ressemble à « COL2-4821 » : type, niveau (1 à 3) et numéro.</p>
+        }
+      </section>
+
+      @if (ridden().length) {
+        <h2>Déjà roulés</h2>
+        <div class="list">
+          @for (c of ridden(); track c.course.id) {
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+          }
+        </div>
+      }
+    </div>
+
+    <ng-template #card let-c>
+      <a class="card" [routerLink]="['/circuit', c.course.id]">
+        <div class="row head">
+          <h3>{{ c.course.name }}</h3>
+          <span class="spacer"></span>
+          @if (c.course.kind === 'genere') {
+            <span class="tag num">{{ c.course.id }}</span>
+          }
+        </div>
+        <div class="muted num">{{ statLine(c.stats) }}</div>
+        <app-elevation-profile [course]="c.course" [height]="70" [labels]="false" />
+        <div class="row foot">
+          @if (c.course.reconstructed) {
+            <span class="muted small">Profil reconstitué</span>
+          }
+          <span class="spacer"></span>
+          @if (c.best !== null) {
+            <span class="best num">Record {{ fmt(c.best) }}</span>
+          }
+        </div>
+      </a>
+    </ng-template>
+  `,
+  styles: `
+    .intro {
+      margin: 0 0 18px;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+    h2 {
+      font-size: 22px;
+      margin: 22px 0 12px;
+    }
+    .list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: grid;
+      gap: 10px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .card:active,
+    .preview:active {
+      filter: brightness(1.25);
+    }
+    .head h3 {
+      font-size: 22px;
+    }
+    .small {
+      font-size: 14px;
+    }
+    .best {
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .gen {
+      display: grid;
+      gap: 12px;
+    }
+    .frow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .flabel {
+      color: var(--muted);
+      font-size: 15px;
+      min-width: 82px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      appearance: none;
+      border: 2px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 16px;
+      border-radius: 999px;
+      min-height: 44px;
+      padding: 0 16px;
+      cursor: pointer;
+    }
+    .chip.on {
+      background: var(--panel-2);
+      border-color: var(--accent);
+    }
+    .desc {
+      margin: 0;
+      font-size: 15px;
+    }
+    .preview {
+      display: grid;
+      gap: 8px;
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 14px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .code input {
+      max-width: 220px;
+      text-transform: uppercase;
+    }
+    @media (max-width: 1000px) {
+      .list {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+    @media (max-width: 700px) {
+      .list {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .preview .row {
+        flex-wrap: wrap;
+      }
+      .code input {
+        max-width: none;
+        flex: 1;
+      }
+    }
+  `,
+})
+export class CircuitsPage implements OnInit {
+  private readonly data = inject(DataService);
+  private readonly router = inject(Router);
+
+  readonly types = GENERATED_TYPES;
+  readonly levels = LEVELS;
+  readonly fmt = formatDuration;
+
+  readonly type = signal<GeneratedType>('col');
+  readonly level = signal<1 | 2 | 3>(1);
+  readonly seed = signal(randomSeed());
+  readonly code = signal('');
+  readonly codeError = signal(false);
+  private readonly sessions = signal<Session[]>([]);
+
+  readonly typeDescription = computed(() => GENERATED_TYPES.find((t) => t.type === this.type())!.description);
+
+  private card(course: Course): Card {
+    const best = courseRecords(this.sessions(), course.id, this.data.feltPct())[0];
+    return { course, stats: courseStats(course), best: best?.timeSec ?? null };
+  }
+
+  readonly famous = computed(() => FAMOUS_CLIMBS.map((c) => this.card(c)));
+  readonly preview = computed(() =>
+    this.card(generateCourse({ type: this.type(), level: this.level(), seed: this.seed() })),
+  );
+  readonly ridden = computed(() =>
+    ridenCourseIds(this.sessions())
+      .filter((id) => !FAMOUS_CLIMBS.some((c) => c.id === id))
+      .map((id) => findCourse(id))
+      .filter((c): c is Course => !!c)
+      .map((c) => this.card(c)),
+  );
+
+  async ngOnInit(): Promise<void> {
+    this.sessions.set(await this.data.listDoneSessions());
+  }
+
+  statLine(s: CourseStats): string {
+    const km = (s.distanceM / 1000).toFixed(1).replace('.', ',');
+    const avg = s.avgClimbGrade.toFixed(1).replace('.', ',');
+    const max = s.maxGrade.toFixed(1).replace('.', ',');
+    return `${km} km · ${s.gainM} m D+ · montées à ${avg} % · max ${max} %`;
+  }
+
+  setType(t: GeneratedType): void {
+    this.type.set(t);
+  }
+
+  setLevel(l: 1 | 2 | 3): void {
+    this.level.set(l);
+  }
+
+  reroll(): void {
+    this.seed.set(randomSeed());
+  }
+
+  openCode(): void {
+    const spec = parseCourseCode(this.code());
+    if (!spec) {
+      this.codeError.set(true);
+      return;
+    }
+    this.codeError.set(false);
+    void this.router.navigate(['/circuit', courseCode(spec)]);
+  }
+}

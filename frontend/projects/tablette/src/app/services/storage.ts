@@ -88,6 +88,19 @@ export class SqliteStorage implements StorageBackend {
         : await sqlite.createConnection('gruppetto', false, 'no-encryption', 1, false);
     await this.db.open();
     await this.db.execute(SCHEMA);
+    await this.migrate();
+  }
+
+  /** Colonnes ajoutées après la première version (circuits : distance, vitesse, pente). */
+  private async migrate(): Promise<void> {
+    const cols = ((await this.db.query('PRAGMA table_info(points)')).values ?? []).map((c) => c.name as string);
+    for (const [name, type] of [
+      ['dist', 'INTEGER'],
+      ['speed', 'REAL'],
+      ['grade', 'REAL'],
+    ]) {
+      if (!cols.includes(name)) await this.db.execute(`ALTER TABLE points ADD COLUMN ${name} ${type}`);
+    }
   }
 
   async getSettings(): Promise<Record<string, string>> {
@@ -111,8 +124,11 @@ export class SqliteStorage implements StorageBackend {
     await this.db.executeSet(
       points.map((p) => ({
         statement:
-          'INSERT OR REPLACE INTO points (session_id, t, power, cadence, hr, target, seg) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        values: [sessionId, p.t, p.power, p.cadence, p.hr, p.target, p.seg],
+          'INSERT OR REPLACE INTO points (session_id, t, power, cadence, hr, target, seg, dist, speed, grade) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        values: [
+          sessionId, p.t, p.power, p.cadence, p.hr, p.target, p.seg,
+          p.dist ?? null, p.speed ?? null, p.grade ?? null,
+        ],
       })),
       true,
     );
@@ -122,11 +138,18 @@ export class SqliteStorage implements StorageBackend {
     const rows =
       (
         await this.db.query(
-          'SELECT t, power, cadence, hr, target, seg FROM points WHERE session_id = ? ORDER BY t',
+          'SELECT t, power, cadence, hr, target, seg, dist, speed, grade FROM points WHERE session_id = ? ORDER BY t',
           [sessionId],
         )
       ).values ?? [];
-    return rows as SessionPoint[];
+    // Les colonnes vides des séances classiques ne sont pas renvoyées comme champs.
+    return rows.map((r) => {
+      const p: SessionPoint = { t: r.t, power: r.power, cadence: r.cadence, hr: r.hr, target: r.target, seg: r.seg };
+      if (r.dist !== null && r.dist !== undefined) p.dist = r.dist;
+      if (r.speed !== null && r.speed !== undefined) p.speed = r.speed;
+      if (r.grade !== null && r.grade !== undefined) p.grade = r.grade;
+      return p;
+    });
   }
 
   async listSessions(): Promise<Session[]> {

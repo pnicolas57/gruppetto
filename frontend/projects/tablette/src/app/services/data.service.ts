@@ -63,6 +63,8 @@ export class DataService {
   readonly trainer = signal<SavedDevice | null>(null);
   readonly heartRate = signal<SavedDevice | null>(null);
   readonly freeRideWatts = signal(80);
+  /** Circuits : pentes ressenties (50 à 100 % de la pente réelle). */
+  readonly feltPct = signal(100);
   /** Premier lancement guidé terminé. */
   readonly onboarded = signal(false);
   /** Contexte personnel ajouté à l'export pour Claude (objectifs, forme…). */
@@ -107,6 +109,7 @@ export class DataService {
     this.trainer.set(s['trainer'] ? JSON.parse(s['trainer']) : null);
     this.heartRate.set(s['heartRate'] ? JSON.parse(s['heartRate']) : null);
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
+    if (s['feltPct']) this.feltPct.set(Math.min(100, Math.max(50, Number(s['feltPct']) || 100)));
     this.claudeContext.set(s['claudeContext'] ?? '');
     try {
       this.workoutFilters.set({ ...DEFAULT_WORKOUT_FILTERS, ...JSON.parse(s['workoutFilters'] ?? '{}') });
@@ -299,6 +302,12 @@ export class DataService {
   }
 
   /** Calcule le résumé et le résultat de test d'une séance à partir de ses points. */
+  async setFeltPct(pct: number): Promise<void> {
+    const v = Math.min(100, Math.max(50, Math.round(pct / 10) * 10));
+    this.feltPct.set(v);
+    await this.storage.setSetting('feltPct', String(v));
+  }
+
   async finalize(session: Session): Promise<Session> {
     const points = await this.storage.getPoints(session.id);
     const workout = findWorkout(session.workoutId);
@@ -309,6 +318,11 @@ export class DataService {
       summary: summarize(points, session.ftp),
       testResult: workout ? computeFtpTest(workout, points) : null,
     };
+    // Circuit interrompu (plantage) : la distance parcourue se retrouve dans les points.
+    if (done.course && !done.course.completed) {
+      const dist = points.reduce((a, p) => Math.max(a, p.dist ?? 0), 0);
+      done.course = { ...done.course, distanceM: Math.max(done.course.distanceM, dist) };
+    }
     await this.storage.saveSession(done);
     await this.markProgramSlot(done, workout ?? this.findAnyWorkout(done.workoutId));
     return done;

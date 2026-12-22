@@ -1,0 +1,257 @@
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import {
+  CourseRecord,
+  Session,
+  TRAINER_MAX_GRADE,
+  courseRecords,
+  courseStats,
+  estimateCourseTime,
+  findCourse,
+  formatDateTime,
+  formatDuration,
+} from '@gruppetto/core';
+import { CoursePlayerService } from '../services/course-player.service';
+import { DataService } from '../services/data.service';
+import { DeviceService } from '../services/device.service';
+import { SensorsService } from '../services/sensors.service';
+import { ElevationProfile } from '../shared/elevation-profile';
+import { Stepper } from '../shared/stepper';
+import { TopBar } from '../shared/top-bar';
+
+/** Détail d'un circuit avant de le rouler : profil, chiffres, réglage des pentes et records. */
+@Component({
+  selector: 'app-circuit',
+  imports: [TopBar, ElevationProfile, Stepper, RouterLink],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <app-top-bar [title]="course()?.name ?? 'Circuit'" />
+    @if (course(); as c) {
+      <div class="page grid">
+        <div class="row head">
+          <p class="muted desc">{{ c.description }}</p>
+          @if (c.kind === 'genere') {
+            <button class="btn small ghost" (click)="copyCode(c.id)">{{ copied() ? 'Code copié !' : 'Copier le code ' + c.id }}</button>
+          }
+        </div>
+
+        <section class="panel">
+          <app-elevation-profile [course]="c" [height]="profileHeight()" />
+          @if (c.reconstructed) {
+            <p class="muted small">
+              Profil reconstitué à partir des données publiques de la montée (longueur, dénivelé, pentes par
+              portion) : fidèle dans l'ensemble, sans le détail de chaque virage.
+            </p>
+          }
+        </section>
+
+        <section class="stats">
+          <div class="panel stat"><span>Distance</span><b class="num">{{ km(stats().distanceM) }} km</b></div>
+          <div class="panel stat"><span>Dénivelé +</span><b class="num">{{ stats().gainM }} m</b></div>
+          <div class="panel stat"><span>Pente des montées</span><b class="num">{{ dec(stats().avgClimbGrade) }} %</b></div>
+          <div class="panel stat"><span>Pente max</span><b class="num">{{ dec(stats().maxGrade) }} %</b></div>
+          <div class="panel stat"><span>Altitude</span><b class="num">{{ stats().startEle }} → {{ stats().topEle }} m</b></div>
+          <div class="panel stat">
+            <span>Temps estimé</span>
+            <b class="num">{{ fmt(estimate().time) }}</b>
+            <small class="muted num">à {{ estimate().watts }} W ({{ estimate().kg }} kg)</small>
+          </div>
+        </section>
+
+        <section class="panel setup">
+          <app-stepper
+            label="Pentes ressenties"
+            [text]="data.feltPct() + ' %'"
+            (dec)="data.setFeltPct(data.feltPct() - 10)"
+            (inc)="data.setFeltPct(data.feltPct() + 10)"
+          />
+          <p class="muted small explain">
+            À 100 %, le home trainer reproduit la vraie pente. En dessous, les montées sont adoucies (à 50 %, un
+            passage à 10 % se pédale comme du 5 %) ; ta vitesse reste calculée sur la vraie pente. Les records ne se
+            comparent qu'à réglage égal.
+            @if (stats().maxGrade * data.feltPct() / 100 > maxGrade) {
+              Au-delà de {{ maxGrade }} %, le Kickr Core plafonne la résistance.
+            }
+            @if (!data.weightKg()) {
+              Indique ton poids dans les réglages pour une vitesse plus juste (75 kg par défaut).
+            }
+          </p>
+          <span class="spacer"></span>
+          <button class="btn primary go" (click)="start()">Démarrer</button>
+        </section>
+        @if (sensors.trainerState() !== 'connecte') {
+          <p class="notice error">Le home trainer n'est pas connecté : le circuit démarrera dès qu'il le sera.</p>
+        }
+
+        <section class="panel">
+          <h3>Mes temps à {{ data.feltPct() }} %</h3>
+          @if (records().length) {
+            <table class="records">
+              @for (r of records(); track r.sessionId; let i = $index) {
+                <tr>
+                  <td class="rank num">{{ i + 1 }}</td>
+                  <td class="num"><a [routerLink]="['/seance', r.sessionId]">{{ fmt(r.timeSec) }}</a></td>
+                  <td class="muted">{{ date(r.date) }}</td>
+                  <td class="muted num">{{ r.avgPower !== null ? r.avgPower + ' W moy.' : '' }}</td>
+                </tr>
+              }
+            </table>
+          } @else {
+            <p class="muted">Aucun passage terminé à ce réglage pour l'instant.</p>
+          }
+          @if (otherCount()) {
+            <p class="muted small">{{ otherCount() }} autre(s) passage(s) terminé(s) avec un autre réglage des pentes.</p>
+          }
+        </section>
+      </div>
+    } @else {
+      <div class="page"><p class="notice error">Circuit introuvable.</p></div>
+    }
+  `,
+  styles: `
+    .head {
+      align-items: flex-start;
+    }
+    .desc {
+      flex: 1;
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.4;
+    }
+    .small {
+      font-size: 14px;
+      line-height: 1.4;
+      margin: 8px 0 0;
+    }
+    h3 {
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    .stat {
+      display: grid;
+      gap: 4px;
+      padding: 14px 16px;
+    }
+    .stat span {
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .stat b {
+      font-size: 26px;
+    }
+    .setup {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .setup app-stepper {
+      min-width: 220px;
+    }
+    .explain {
+      flex: 2;
+      margin: 0;
+    }
+    .go {
+      min-width: 200px;
+      min-height: 72px;
+      font-size: 24px;
+    }
+    .records {
+      border-collapse: collapse;
+      font-size: 18px;
+    }
+    .records td {
+      padding: 6px 14px 6px 0;
+    }
+    .records a {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .rank {
+      color: var(--accent);
+      font-weight: 700;
+    }
+    @media (max-width: 1000px) {
+      .stats {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+    @media (max-width: 700px) {
+      .head {
+        flex-direction: column;
+      }
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .stat b {
+        font-size: 22px;
+      }
+      .setup {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+      .go {
+        width: 100%;
+      }
+      .records {
+        font-size: 16px;
+      }
+    }
+  `,
+})
+export class CircuitPage implements OnInit {
+  readonly id = input.required<string>();
+
+  readonly data = inject(DataService);
+  readonly sensors = inject(SensorsService);
+  private readonly player = inject(CoursePlayerService);
+  private readonly device = inject(DeviceService);
+
+  readonly maxGrade = TRAINER_MAX_GRADE;
+  readonly fmt = formatDuration;
+  readonly date = formatDateTime;
+  readonly dec = (v: number) => v.toFixed(1).replace('.', ',');
+  readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
+  readonly copied = signal(false);
+  private readonly sessions = signal<Session[]>([]);
+
+  readonly course = computed(() => findCourse(this.id()) ?? null);
+  readonly stats = computed(() => courseStats(this.course()!));
+  readonly profileHeight = computed(() => (window.innerWidth < 700 ? 140 : 200));
+
+  /** Temps estimé à 75 % de la FTP, une allure tenable longtemps. */
+  readonly estimate = computed(() => {
+    const watts = Math.round(this.data.ftp() * 0.75);
+    const kg = this.data.weightKg() ?? 75;
+    return { watts, kg, time: estimateCourseTime(this.course()!, watts, kg) };
+  });
+
+  readonly records = computed<CourseRecord[]>(() =>
+    courseRecords(this.sessions(), this.id(), this.data.feltPct()).slice(0, 5),
+  );
+  readonly otherCount = computed(
+    () => courseRecords(this.sessions(), this.id()).length - courseRecords(this.sessions(), this.id(), this.data.feltPct()).length,
+  );
+
+  async ngOnInit(): Promise<void> {
+    this.sessions.set(await this.data.listDoneSessions());
+  }
+
+  async copyCode(code: string): Promise<void> {
+    await this.device.copy(code);
+    this.copied.set(true);
+    setTimeout(() => this.copied.set(false), 2500);
+  }
+
+  start(): void {
+    const c = this.course();
+    if (c) void this.player.start(c);
+  }
+}

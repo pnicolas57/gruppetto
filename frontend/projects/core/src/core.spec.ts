@@ -7,6 +7,20 @@ import {
   TEST_20MIN,
   WORKOUTS,
   PROGRAMS,
+  FAMOUS_CLIMBS,
+  courseRecords,
+  estimateCourseTime,
+  ridenCourseIds,
+  advance,
+  courseCode,
+  courseStats,
+  findCourse,
+  generateCourse,
+  gradeAt,
+  parseCourseCode,
+  riderModel,
+  steadySpeed,
+  trainerGrade,
   countsAsDone,
   duplicateProgram,
   nextSlot,
@@ -450,5 +464,138 @@ describe('programmes', () => {
     expect(copy.weeks.length).toBe(6);
     copy.weeks[0].workoutIds.push('x');
     expect(PROGRAMS[2].weeks[0].workoutIds).not.toContain('x');
+  });
+});
+
+describe('circuits', () => {
+  const stats = (id: string) => courseStats(FAMOUS_CLIMBS.find((c) => c.id === id)!);
+
+  it('reconstitue les montées célèbres conformément aux données publiques', () => {
+    const alpe = stats('alpe-dhuez');
+    expect(alpe.distanceM).toBe(13800);
+    expect(alpe.gainM).toBeGreaterThan(1080);
+    expect(alpe.gainM).toBeLessThan(1140);
+    const ventoux = stats('ventoux-bedoin');
+    expect(ventoux.distanceM).toBe(21300);
+    expect(ventoux.topEle).toBeGreaterThan(1870);
+    expect(ventoux.topEle).toBeLessThan(1930);
+    const ballon = stats('grand-ballon');
+    expect(ballon.distanceM).toBe(16000);
+    expect(ballon.topEle).toBeGreaterThan(1300);
+    expect(ballon.topEle).toBeLessThan(1360);
+    for (const c of FAMOUS_CLIMBS) expect(courseStats(c).maxGrade, c.id).toBeLessThanOrEqual(16);
+  });
+
+  it('génère le même circuit pour le même code', () => {
+    const spec = { type: 'col' as const, level: 2 as const, seed: 4821 };
+    expect(courseCode(spec)).toBe('COL2-4821');
+    expect(parseCourseCode('col2-4821')).toEqual(spec);
+    expect(parseCourseCode('XXX9-1')).toBeNull();
+    expect(generateCourse(spec).points).toEqual(generateCourse(spec).points);
+    expect(generateCourse({ ...spec, seed: 4822 }).points).not.toEqual(generateCourse(spec).points);
+    expect(findCourse('COL2-4821')?.name).toContain('Col');
+  });
+
+  it('respecte le caractère de chaque type et niveau', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const plat = courseStats(generateCourse({ type: 'plat', level: 2, seed }));
+      expect(plat.maxGrade).toBeLessThanOrEqual(4);
+      const col1 = courseStats(generateCourse({ type: 'col', level: 1, seed }));
+      const col3 = courseStats(generateCourse({ type: 'col', level: 3, seed }));
+      expect(col3.gainM).toBeGreaterThan(col1.gainM);
+      for (const type of ['plat', 'vallonne', 'montagne', 'col'] as const) {
+        for (const level of [1, 2, 3] as const) {
+          const st = courseStats(generateCourse({ type, level, seed }));
+          expect(st.maxGrade, `${type}${level}-${seed}`).toBeLessThanOrEqual(16);
+          expect(st.distanceM).toBeGreaterThanOrEqual(5000);
+        }
+      }
+    }
+  });
+
+  it('calcule la pente locale', () => {
+    const c = FAMOUS_CLIMBS[0];
+    expect(gradeAt(c, 100)).toBeLessThan(4);
+    expect(gradeAt(c, 2000)).toBeGreaterThan(8);
+  });
+
+  it('plafonne la pente envoyée au trainer et applique les pentes ressenties', () => {
+    expect(trainerGrade(20)).toBe(16);
+    expect(trainerGrade(-15)).toBe(-10);
+    expect(trainerGrade(10, 0.5)).toBe(5);
+    expect(trainerGrade(-6, 0.5)).toBe(-6);
+  });
+
+  it('donne des vitesses réalistes', () => {
+    const m = riderModel(75);
+    const flat = steadySpeed(200, 0, m) * 3.6;
+    expect(flat).toBeGreaterThan(30);
+    expect(flat).toBeLessThan(38);
+    const climb = steadySpeed(250, 8, m) * 3.6;
+    expect(climb).toBeGreaterThan(10);
+    expect(climb).toBeLessThan(14);
+    expect(steadySpeed(0, -6, m) * 3.6).toBeGreaterThan(40);
+    expect(steadySpeed(0, 3, m)).toBe(0);
+    // Un cycliste plus lourd monte moins vite à puissance égale.
+    expect(steadySpeed(250, 8, riderModel(100))).toBeLessThan(steadySpeed(250, 8, m));
+  });
+
+  it("converge vers la vitesse stabilisée avec de l'inertie", () => {
+    const m = riderModel(75);
+    let v = 0;
+    let d = 0;
+    for (let t = 0; t < 120; t++) {
+      const r = advance(v, 200, 0, m);
+      v = r.speed;
+      d += r.distance;
+    }
+    expect(Math.abs(v - steadySpeed(200, 0, m))).toBeLessThan(0.3);
+    expect(advance(0, 300, 0, m).speed * 3.6).toBeLessThan(15);
+  });
+});
+
+describe('records des circuits', () => {
+  const base = {
+    endedAt: null, workoutId: 'circuit', workoutName: "Alpe d'Huez", category: 'circuit' as const, ftp: 200,
+    weightKg: 80, status: 'done' as const, summary: null, testResult: null, feeling: null, note: '', intensity: 1,
+    syncStatus: 'local' as const,
+  };
+  const ride = (id: string, date: string, courseId: string, timeSec: number | null, feltPct = 100) => ({
+    ...base, id, startedAt: date,
+    course: {
+      courseId, courseName: 'x', lengthM: 13800, gainM: 1112, distanceM: timeSec ? 13800 : 5000,
+      completed: timeSec !== null, timeSec, feltPct, riderKg: 80,
+    },
+  });
+  const sessions = [
+    ride('a', '2026-12-01', 'alpe-dhuez', 4000),
+    ride('b', '2026-12-05', 'alpe-dhuez', 3800),
+    ride('c', '2026-12-06', 'alpe-dhuez', null),
+    ride('d', '2026-12-07', 'alpe-dhuez', 3000, 50),
+    ride('e', '2026-12-08', 'COL2-0042', 2000),
+  ];
+
+  it('classe les passages terminés à réglage égal', () => {
+    expect(courseRecords(sessions, 'alpe-dhuez', 100).map((r) => r.sessionId)).toEqual(['b', 'a']);
+    expect(courseRecords(sessions, 'alpe-dhuez').map((r) => r.sessionId)).toEqual(['d', 'b', 'a']);
+    expect(ridenCourseIds(sessions)).toEqual(['COL2-0042', 'alpe-dhuez']);
+  });
+
+  it("estime un temps plausible sur l'Alpe d'Huez", () => {
+    const alpe = FAMOUS_CLIMBS[0];
+    // ~6,4 W/kg pendant ~38 min pour les meilleurs : on doit retrouver un temps proche du record.
+    const pro = estimateCourseTime(alpe, 390, 58) / 60;
+    expect(pro).toBeGreaterThan(35);
+    expect(pro).toBeLessThan(42);
+  });
+
+  it("mentionne le circuit dans l'export pour Claude", () => {
+    const text = exportSessionForClaude(sessions[0], { previousWeek: [], ftp30DaysAgo: null, courseBest: { timeSec: 3800, count: 2 } });
+    expect(text).toContain('mode simulation');
+    expect(text).toContain('13,8 km');
+    expect(text).toContain('bouclé en 1:06:40');
+    expect(text).toContain('Meilleur temps sur ce circuit : 1:03:20 (2 passages terminés)');
+    const rec = exportSessionForClaude(sessions[1], { previousWeek: [], ftp30DaysAgo: null, courseBest: { timeSec: 3800, count: 2 } });
+    expect(rec).toContain('Nouveau record sur ce circuit');
   });
 });

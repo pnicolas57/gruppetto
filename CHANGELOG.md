@@ -3,6 +3,20 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape C : circuits en mode simulation
+
+- Mode simulation : la pente du circuit est envoyée au home trainer (FTMS), la vitesse est calculée
+  à partir de la puissance, du poids et de la pente (roulement, gravité, air, inertie).
+- Pentes bornées aux limites du Kickr Core (−10 % à +16 %) ; réglage « pentes ressenties » de 50 à 100 %
+  (ta vitesse reste calculée sur la vraie pente) ; les temps ne se comparent qu'à réglage égal.
+- 3 montées célèbres, profils reconstitués à partir des données publiques : Alpe d'Huez (par
+  Bourg-d'Oisans), Mont Ventoux (par Bédoin), Grand Ballon (par Willer-sur-Thur).
+- Générateur de circuits : plat, vallonné, montagne ou col, 3 niveaux ; chaque circuit a un code
+  (« COL2-4821 ») qui redonne toujours le même circuit.
+- Écran d'effort : pente en couleur, puissance, vitesse, cadence, cardio, distance et montée restantes,
+  profil zoomé et profil complet avec la position, écart en direct avec ton record.
+- Records par circuit, passage non terminé indiqué, profil sur le bilan, circuit dans l'export pour Claude.
+
 ## 0.9 — étape D4 : programmes
 
 - 5 programmes livrés : Reprise (4 sem.), Bases d'endurance (6 sem.), Progresser au seuil (6 sem., tests

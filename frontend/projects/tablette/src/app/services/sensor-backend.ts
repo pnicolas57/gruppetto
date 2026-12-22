@@ -107,9 +107,9 @@ export class BleBackend implements SensorBackend {
 export class SimulatedBackend implements SensorBackend {
   readonly simulated = true;
   private timers = new Map<SensorKind, ReturnType<typeof setInterval>>();
-  private mode: { erg: number } | { free: true } = { free: true };
+  private mode: { erg: number } | { free: true; grade: number } = { free: true, grade: 0 };
   private power = 0;
-  private readonly sim = ((globalThis as Record<string, unknown>)['gruppettoSim'] = { cadence: 88, freePower: 140 });
+  private readonly sim = ((globalThis as Record<string, unknown>)['gruppettoSim'] = { cadence: 88, freePower: 140, speedUp: 1 });
   private controlHandler?: (v: DataView) => void;
 
   async init(): Promise<void> {}
@@ -152,7 +152,9 @@ export class SimulatedBackend implements SensorBackend {
 
   private bikeData(): DataView {
     const cadence = this.sim.cadence;
-    const goal = cadence < 5 ? 0 : 'erg' in this.mode ? this.mode.erg : this.sim.freePower;
+    // En simulation, le faux cycliste appuie un peu plus fort en montée et se laisse aller en descente.
+    const free = 'grade' in this.mode ? this.sim.freePower + this.mode.grade * 12 : this.sim.freePower;
+    const goal = cadence < 5 ? 0 : 'erg' in this.mode ? this.mode.erg : Math.max(0, free);
     this.power += (goal - this.power) * 0.35 + (Math.random() - 0.5) * 8;
     this.power = Math.max(0, this.power);
     const v = new DataView(new ArrayBuffer(8));
@@ -171,7 +173,7 @@ export class SimulatedBackend implements SensorBackend {
   async writeControl(_id: string, value: DataView): Promise<void> {
     const op = value.getUint8(0);
     if (op === FtmsOpCode.SetTargetPower) this.mode = { erg: value.getInt16(1, true) };
-    if (op === FtmsOpCode.SetIndoorBikeSimulation) this.mode = { free: true };
+    if (op === FtmsOpCode.SetIndoorBikeSimulation) this.mode = { free: true, grade: value.getInt16(3, true) / 100 };
     setTimeout(() => this.controlHandler?.(new DataView(new Uint8Array([0x80, op, 0x01]).buffer)), 50);
   }
 }

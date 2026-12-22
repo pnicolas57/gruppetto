@@ -18,3 +18,7 @@
 - Programmes (core/programs.ts) : semaines de séances désignées par identifiant (séances livrées, perso
   ou tests FTP) ; un seul programme en cours ; programmes livrés en lecture seule, perso au format
   `CustomProgramDoc` versionné. Toute séance référencée par un programme livré doit exister (test dédié).
+- Circuits (core/courses.ts, core/physics.ts) : montées célèbres à identifiant stable (profils reconstitués,
+  signalés comme tels), circuits générés identifiés par leur code (`COL2-4821`, déterministe : ne jamais
+  changer le générateur sans versionner les codes). Pente envoyée au trainer bornée à −10 / +16 % et
+  modulée par « pentes ressenties » ; la vitesse est toujours calculée sur la vraie pente.

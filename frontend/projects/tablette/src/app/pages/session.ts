@@ -5,7 +5,9 @@ import {
   Session,
   SessionPoint,
   ZONES,
+  courseRecords,
   exportSessionForClaude,
+  findCourse,
   programCompletion,
   formatDateTime,
   formatDecimal,
@@ -14,12 +16,13 @@ import {
 import { DataService } from '../services/data.service';
 import { DeviceService } from '../services/device.service';
 import { SessionChart } from '../shared/session-chart';
+import { ElevationProfile } from '../shared/elevation-profile';
 import { TopBar } from '../shared/top-bar';
 
 /** Fin de séance (?fin=1) et détail d'une séance de l'historique. */
 @Component({
   selector: 'app-session',
-  imports: [TopBar, SessionChart],
+  imports: [TopBar, SessionChart, ElevationProfile],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-top-bar [title]="fin() ? 'Séance terminée' : 'Détail de la séance'" [back]="!fin()" />
@@ -39,6 +42,37 @@ import { TopBar } from '../shared/top-bar';
             <button class="btn primary" (click)="done()">Terminer</button>
           }
         </div>
+
+        @if (s.course; as c) {
+          <section class="panel course" [class.record]="isRecord()">
+            <div>
+              @if (c.completed && c.timeSec !== null) {
+                <div class="new-ftp">Circuit bouclé en <b class="num">{{ dur(c.timeSec) }}</b></div>
+                <div class="muted num">
+                  {{ km(c.lengthM) }} km · {{ c.gainM }} m D+ · {{ speed(c.lengthM, c.timeSec) }} km/h de moyenne ·
+                  pentes ressenties {{ c.feltPct }} %
+                </div>
+              } @else {
+                <div class="new-ftp">Arrêté à <b class="num">{{ km(c.distanceM) }}</b> km sur {{ km(c.lengthM) }}</div>
+                <div class="muted">Le temps n'est retenu que si le circuit est terminé.</div>
+              }
+            </div>
+            <span class="spacer"></span>
+            @if (isRecord()) {
+              <span class="notice ok">Nouveau record sur ce circuit !</span>
+            } @else if (best(); as b) {
+              <span class="muted num">Record : {{ dur(b.timeSec) }}</span>
+            }
+            @if (courseOf(c.courseId); as course) {
+              <app-elevation-profile
+                class="cprofile"
+                [course]="course"
+                [position]="c.completed ? null : c.distanceM"
+                [height]="80"
+              />
+            }
+          </section>
+        }
 
         @if (s.testResult; as t) {
           <section class="panel test" [class.invalid]="!t.valid">
@@ -147,6 +181,18 @@ import { TopBar } from '../shared/top-bar';
       align-items: center;
       gap: 20px;
       border: 2px solid var(--accent);
+    }
+    .course {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .cprofile {
+      flex: 1 1 100%;
+    }
+    .course.record {
+      border: 2px solid var(--ok);
     }
     .test.invalid {
       border-color: var(--line);
@@ -263,6 +309,22 @@ export class SessionPage implements OnInit {
   readonly dur = formatDuration;
   readonly dec = (v: number) => formatDecimal(v);
   readonly date = formatDateTime;
+  readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
+  readonly speed = (m: number, sec: number) => ((m / sec) * 3.6).toFixed(1).replace('.', ',');
+  private readonly allSessions = signal<Session[]>([]);
+  readonly courseOf = (id: string) => findCourse(id) ?? null;
+
+  /** Meilleur passage terminé de ce circuit au même réglage des pentes. */
+  readonly best = computed(() => {
+    const c = this.session()?.course;
+    return c ? (courseRecords(this.allSessions(), c.courseId, c.feltPct)[0] ?? null) : null;
+  });
+  readonly isRecord = computed(() => {
+    const s = this.session();
+    const b = this.best();
+    if (!s?.course?.completed || !b) return false;
+    return b.sessionId === s.id && courseRecords(this.allSessions(), s.course.courseId, s.course.feltPct).length > 1;
+  });
 
   readonly zoneBars = computed(() => {
     const zones = this.session()?.summary?.zones ?? [];
@@ -279,6 +341,7 @@ export class SessionPage implements OnInit {
     this.session.set(s);
     this.applied.set(!!s.testResult && this.data.ftp() === s.testResult.ftp && !this.fin());
     this.points.set(await this.data.getPoints(s.id));
+    if (s.course) this.allSessions.set(await this.data.listDoneSessions());
   }
 
   private async save(patch: Partial<Session>): Promise<void> {
@@ -312,10 +375,17 @@ export class SessionPage implements OnInit {
       userContext: this.data.claudeContext(),
       workout: this.data.findAnyWorkout(s.workoutId),
       program: this.programContext(s),
+      courseBest: this.courseBest(s),
     });
     await this.device.copy(text);
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 2500);
+  }
+
+  private courseBest(s: Session) {
+    if (!s.course) return undefined;
+    const records = courseRecords(this.allSessions(), s.course.courseId, s.course.feltPct);
+    return records.length ? { timeSec: records[0].timeSec, count: records.length } : undefined;
   }
 
   /** Avancement du programme pour l'export (si la séance en fait partie). */
