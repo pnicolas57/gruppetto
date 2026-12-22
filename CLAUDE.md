@@ -15,3 +15,6 @@
 - Séances perso : format interne `CustomWorkoutDoc` versionné (core/custom-workouts.ts), blocs palier /
   progression / répétitions, notées automatiquement ; l'import de fichiers devra produire ce même format.
   Les séances livrées restent en lecture seule.
+- Programmes (core/programs.ts) : semaines de séances désignées par identifiant (séances livrées, perso
+  ou tests FTP) ; un seul programme en cours ; programmes livrés en lecture seule, perso au format
+  `CustomProgramDoc` versionné. Toute séance référencée par un programme livré doit exister (test dédié).

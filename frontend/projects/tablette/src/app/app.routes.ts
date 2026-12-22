@@ -22,6 +22,16 @@ export const routes: Routes = [
   },
   { path: 'editeur', loadComponent: () => import('./pages/editor').then((m) => m.EditorPage) },
   { path: 'editeur/:id', loadComponent: () => import('./pages/editor').then((m) => m.EditorPage) },
+  { path: 'programmes', loadComponent: () => import('./pages/programs').then((m) => m.ProgramsPage) },
+  { path: 'programme/:id', loadComponent: () => import('./pages/program').then((m) => m.ProgramPage) },
+  {
+    path: 'programme-editeur',
+    loadComponent: () => import('./pages/program-editor').then((m) => m.ProgramEditorPage),
+  },
+  {
+    path: 'programme-editeur/:id',
+    loadComponent: () => import('./pages/program-editor').then((m) => m.ProgramEditorPage),
+  },
   { path: 'libre', loadComponent: () => import('./pages/free-ride').then((m) => m.FreeRidePage) },
   { path: 'effort', loadComponent: () => import('./pages/ride').then((m) => m.RidePage) },
   { path: 'seance/:id', loadComponent: () => import('./pages/session').then((m) => m.SessionPage) },

@@ -3,6 +3,19 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape D4 : programmes
+
+- 5 programmes livrés : Reprise (4 sem.), Bases d'endurance (6 sem.), Progresser au seuil (6 sem., tests
+  au début et à la fin), Gagner en puissance (8 sem.), Peu de temps (6 sem., 3 × 30 min).
+- Séances numérotées dans la semaine, sans jour imposé ; semaines de récupération ; niveau et charge
+  hebdomadaire affichés.
+- Suivi : un programme en cours, prochaine séance sur l'accueil, séances cochées automatiquement
+  (à partir de la moitié de la durée), sauter / rétablir, abandonner / recommencer.
+- Éditeur de programmes : créer ou dupliquer, semaines (récupération, déplacer, dupliquer), choix des
+  séances dans la bibliothèque (recherche, filtre par niveau, tests FTP) ; programmes perso modifiables,
+  programmes livrés en lecture seule.
+- Programmes inclus dans la sauvegarde JSON ; l'export pour Claude indique l'avancement du programme.
+
 ## 0.9 — étape D3 : 60 séances
 
 - 30 nouvelles séances (60 au total, de 20 à 90 min, 15 / 16 / 14 / 15 par niveau), dont les grands

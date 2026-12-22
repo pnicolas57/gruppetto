@@ -141,7 +141,16 @@ export interface Session {
   note: string;
   /** Ajustement d'intensité final (1 = 100 %). */
   intensity: number;
+  /** Séance faite dans le cadre d'un programme (semaine et séance à partir de 0). */
+  program?: SessionProgramRef;
   syncStatus: SyncStatus;
+}
+
+export interface SessionProgramRef {
+  programId: string;
+  programName: string;
+  week: number;
+  slot: number;
 }
 
 export interface FtpEntry {

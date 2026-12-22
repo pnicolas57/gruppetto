@@ -13,6 +13,8 @@ export interface ExportContext {
   userContext?: string;
   /** Séance jouée, si connue (indispensable pour les séances perso). */
   workout?: Workout;
+  /** Avancement du programme dont fait partie la séance. */
+  program?: { name: string; week: number; weeks: number; slot: number; slots: number; done: number; total: number };
 }
 
 /** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude. */
@@ -50,6 +52,13 @@ export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
       .map((z) => `Z${z.zone} ${ZONES[z.zone - 1].name} ${formatDuration(z.seconds)}`)
       .join(' · ');
     lines.push(`Temps par zone : ${zones || 'aucune donnée'}`);
+  }
+
+  if (ctx.program) {
+    const p = ctx.program;
+    lines.push(
+      `Programme : ${p.name} — semaine ${p.week}/${p.weeks}, séance ${p.slot}/${p.slots} (${p.done} séance(s) faite(s) sur ${p.total})`,
+    );
   }
 
   if (Math.abs(s.intensity - 1) > 0.001) {

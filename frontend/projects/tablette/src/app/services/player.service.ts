@@ -6,6 +6,7 @@ import {
   Segment,
   Session,
   SessionPoint,
+  SessionProgramRef,
   Workout,
   freeRideWorkout,
   nextAfterTest,
@@ -69,13 +70,16 @@ export class PlayerService {
   private guard = new ErgReleaseGuard();
   private stopDetector: LowCadenceDetector | null = null;
   private finishing = false;
+  private programRef: SessionProgramRef | undefined;
 
   get active(): boolean {
     return this.status() !== 'idle';
   }
 
-  async start(w: Workout): Promise<void> {
+  /** @param programRef séance lancée depuis un programme (elle y sera cochée une fois faite). */
+  async start(w: Workout, programRef?: SessionProgramRef): Promise<void> {
     if (this.active) return;
+    this.programRef = programRef;
     this.workout.set(w);
     this.ftp.set(this.data.ftp());
     this.segIndex.set(0);
@@ -119,6 +123,7 @@ export class PlayerService {
       note: '',
       intensity: 1,
       syncStatus: 'local',
+      ...(this.programRef ? { program: this.programRef } : {}),
     };
     await this.data.saveSession(this.session);
   }

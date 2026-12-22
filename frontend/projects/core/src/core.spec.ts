@@ -6,6 +6,14 @@ import {
   SessionPoint,
   TEST_20MIN,
   WORKOUTS,
+  PROGRAMS,
+  countsAsDone,
+  duplicateProgram,
+  nextSlot,
+  programCompletion,
+  programStats,
+  setSlot,
+  validateProgram,
   analyzeDifficulty,
   blocksDuration,
   blocksToSegments,
@@ -386,5 +394,61 @@ describe('séances perso', () => {
         { kind: 'repeat', times: 3, work: { durationSec: 60, pct: 1 }, rest: { durationSec: 30, pct: 0.5 }, restAfterLast: false },
       ]),
     ).toBe(3 * 60 + 2 * 30);
+  });
+});
+
+describe('programmes', () => {
+  const resolve = (id: string) => findWorkout(id);
+
+  it('livre 5 programmes dont toutes les séances existent', () => {
+    expect(PROGRAMS.length).toBe(5);
+    for (const p of PROGRAMS) {
+      expect(validateProgram(p, resolve), p.id).toEqual([]);
+      expect(programStats(p, resolve).missing, p.id).toBe(0);
+    }
+  });
+
+  it('a des niveaux cohérents avec leur public', () => {
+    const level = (id: string) => programStats(PROGRAMS.find((p) => p.id === id)!, resolve);
+    expect(level('programme-reprise').levelTo).toBeLessThanOrEqual(2);
+    expect(level('programme-bases-endurance').levelTo).toBeLessThanOrEqual(2);
+    expect(level('programme-puissance').level).toBeGreaterThanOrEqual(3);
+    expect(level('programme-peu-de-temps').maxWeeklyMinutes).toBeLessThanOrEqual(110);
+  });
+
+  it('allège les semaines de récupération', () => {
+    for (const p of PROGRAMS) {
+      const st = programStats(p, resolve);
+      p.weeks.forEach((w, i) => {
+        if (w.recovery && i > 0) expect(st.perWeek[i].tss, `${p.id} semaine ${i + 1}`).toBeLessThan(st.perWeek[i - 1].tss);
+      });
+    }
+  });
+
+  it('suit la progression : prochaine séance, séances faites et sautées', () => {
+    const p = PROGRAMS[0];
+    let prog = { programId: p.id, startedAt: '2026-12-22T08:00:00Z', slots: {} };
+    expect(nextSlot(p, prog)).toEqual({ week: 0, slot: 0 });
+    prog = setSlot(prog, { week: 0, slot: 0 }, 'done', '2026-12-22T09:00:00Z', 's1');
+    prog = setSlot(prog, { week: 0, slot: 1 }, 'skipped', '2026-12-22T09:00:00Z');
+    expect(nextSlot(p, prog)).toEqual({ week: 0, slot: 2 });
+    expect(programCompletion(p, prog)).toMatchObject({ done: 1, skipped: 1, total: 12, finished: false });
+    prog = setSlot(prog, { week: 0, slot: 1 }, 'todo', '2026-12-22T09:00:00Z');
+    expect(nextSlot(p, prog)).toEqual({ week: 0, slot: 1 });
+  });
+
+  it("compte une séance comme faite à partir de la moitié de sa durée", () => {
+    expect(countsAsDone(1800, 900)).toBe(true);
+    expect(countsAsDone(1800, 600)).toBe(false);
+  });
+
+  it('valide et duplique un programme perso', () => {
+    expect(validateProgram({ name: '', weeks: [] }, resolve)).toContain('Donne un nom au programme.');
+    expect(validateProgram({ name: 'X', weeks: [{ workoutIds: ['inconnue'] }] }, resolve).join()).toContain("n'existe plus");
+    const copy = duplicateProgram(PROGRAMS[2], 'p1', '2026-12-22T08:00:00Z');
+    expect(copy.name).toBe('Progresser au seuil (copie)');
+    expect(copy.weeks.length).toBe(6);
+    copy.weeks[0].workoutIds.push('x');
+    expect(PROGRAMS[2].weeks[0].workoutIds).not.toContain('x');
   });
 });

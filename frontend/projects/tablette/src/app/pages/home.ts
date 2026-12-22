@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ZONES, formatDecimal, zoneRange } from '@gruppetto/core';
+import { ZONES, displayDurationMin, formatDecimal, nextSlot, programCompletion, zoneRange } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { UpdateService } from '../services/update.service';
 import { SensorsService } from '../services/sensors.service';
+import { ProgramsService } from '../services/programs.service';
 import { SensorPills } from '../shared/sensor-pills';
 
 @Component({
@@ -59,9 +60,28 @@ import { SensorPills } from '../shared/sensor-pills';
         </section>
 
         <nav class="actions">
+          @if (next(); as n) {
+            <div class="tile next-card">
+              <a class="next-link" [routerLink]="['/programme', n.programId]">
+                <span class="t-sub">{{ n.programName }} · semaine {{ n.week }} · séance {{ n.slot }}</span>
+                <span class="t-title">{{ n.name }}</span>
+                <span class="t-sub num">{{ n.minutes }} min · {{ n.done }}/{{ n.total }} séances faites</span>
+              </a>
+              <button class="btn go" (click)="startNext()">Démarrer</button>
+            </div>
+          } @else if (finishedProgram(); as f) {
+            <a class="tile next-card" [routerLink]="['/programme', f.id]">
+              <span class="t-sub">Programme terminé</span>
+              <span class="t-title">Bravo pour « {{ f.name }} » !</span>
+            </a>
+          }
           <a class="tile primary" routerLink="/seances">
             <span class="t-title">Séances</span>
             <span class="t-sub">60 séances sur 4 niveaux, et les tiennes</span>
+          </a>
+          <a class="tile" routerLink="/programmes">
+            <span class="t-title">Programmes</span>
+            <span class="t-sub">Des semaines de séances à suivre</span>
           </a>
           <a class="tile" routerLink="/libre">
             <span class="t-title">Sortie libre</span>
@@ -71,7 +91,7 @@ import { SensorPills } from '../shared/sensor-pills';
             <span class="t-title">Test FTP</span>
             <span class="t-sub">Rampe ou 20 minutes</span>
           </a>
-          <a class="tile" routerLink="/historique">
+          <a class="tile wide" routerLink="/historique">
             <span class="t-title">Historique</span>
             <span class="t-sub">Mes séances et l'export pour Claude</span>
           </a>
@@ -155,10 +175,37 @@ import { SensorPills } from '../shared/sensor-pills';
       flex-direction: column;
       justify-content: flex-end;
       gap: 8px;
-      min-height: 190px;
+      min-height: 150px;
     }
     .tile:active {
       filter: brightness(1.2);
+    }
+    .tile.wide {
+      grid-column: 1 / -1;
+      min-height: 110px;
+    }
+    .next-card {
+      grid-column: 1 / -1;
+      min-height: 0;
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+      border: 2px solid var(--accent);
+    }
+    .next-link {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .next-card .go {
+      background: var(--accent);
+      color: var(--accent-ink);
+      min-width: 160px;
+      min-height: 70px;
+      font-size: 22px;
     }
     .tile.primary {
       background: var(--accent);
@@ -225,6 +272,41 @@ export class HomePage {
   readonly data = inject(DataService);
   readonly update = inject(UpdateService);
   readonly sensors = inject(SensorsService);
+  private readonly programs = inject(ProgramsService);
+
+  /** Prochaine séance du programme en cours. */
+  readonly next = computed(() => {
+    const p = this.data.activeProgram();
+    const pr = this.data.progress();
+    if (!p || !pr) return null;
+    const ref = nextSlot(p, pr);
+    if (!ref) return null;
+    const w = this.programs.slotWorkout(p, ref);
+    const c = programCompletion(p, pr);
+    return {
+      programId: p.id,
+      programName: p.name,
+      week: ref.week + 1,
+      slot: ref.slot + 1,
+      name: w?.name ?? 'Séance introuvable',
+      minutes: w ? displayDurationMin(w) : 0,
+      done: c.done,
+      total: c.total,
+      ref,
+    };
+  });
+
+  readonly finishedProgram = computed(() => {
+    const p = this.data.activeProgram();
+    const pr = this.data.progress();
+    return p && pr && programCompletion(p, pr).finished ? p : null;
+  });
+
+  startNext(): void {
+    const n = this.next();
+    const p = this.data.activeProgram();
+    if (n && p) void this.programs.startSlot(p, n.ref);
+  }
 
   readonly wkg = computed(() => {
     const w = this.data.weightKg();

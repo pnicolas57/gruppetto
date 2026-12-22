@@ -6,6 +6,7 @@ import {
   SessionPoint,
   ZONES,
   exportSessionForClaude,
+  programCompletion,
   formatDateTime,
   formatDecimal,
   formatDuration,
@@ -28,6 +29,9 @@ import { TopBar } from '../shared/top-bar';
           <div>
             <h2>{{ s.workoutName }}</h2>
             <div class="muted">{{ date(s.startedAt) }} — FTP {{ s.ftp }} W</div>
+            @if (s.program; as pr) {
+              <div class="muted">Programme « {{ pr.programName }} » · semaine {{ pr.week + 1 }} · séance {{ pr.slot + 1 }}</div>
+            }
           </div>
           <span class="spacer"></span>
           <button class="btn" (click)="copy()">{{ copied() ? 'Copié !' : 'Copier pour Claude' }}</button>
@@ -307,10 +311,30 @@ export class SessionPage implements OnInit {
       ftp30DaysAgo: this.data.ftpAt(monthAgo),
       userContext: this.data.claudeContext(),
       workout: this.data.findAnyWorkout(s.workoutId),
+      program: this.programContext(s),
     });
     await this.device.copy(text);
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 2500);
+  }
+
+  /** Avancement du programme pour l'export (si la séance en fait partie). */
+  private programContext(s: Session) {
+    if (!s.program) return undefined;
+    const p = this.data.findProgram(s.program.programId);
+    if (!p) return undefined;
+    const progress = this.data.progress();
+    const completion =
+      progress && progress.programId === p.id ? programCompletion(p, progress) : { done: 0, total: 0 };
+    return {
+      name: p.name,
+      week: s.program.week + 1,
+      weeks: p.weeks.length,
+      slot: s.program.slot + 1,
+      slots: p.weeks[s.program.week]?.workoutIds.length ?? 0,
+      done: completion.done,
+      total: completion.total || p.weeks.reduce((a, w) => a + w.workoutIds.length, 0),
+    };
   }
 
   async done(): Promise<void> {

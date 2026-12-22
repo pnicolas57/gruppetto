@@ -1,5 +1,15 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  CustomProgramDoc,
+  PROGRAMS,
+  Program,
+  ProgramProgress,
+  SlotRef,
+  SlotState,
+  countsAsDone,
+  customToProgram,
+  setSlot,
+  workoutDuration,
   CustomWorkoutDoc,
   FtpEntry,
   WORKOUTS,
@@ -64,6 +74,15 @@ export class DataService {
   readonly customWorkouts = computed<Workout[]>(() => this.customDocs().map(customToWorkout));
   /** Séances livrées puis séances perso. */
   readonly allWorkouts = computed<Workout[]>(() => [...WORKOUTS, ...this.customWorkouts()]);
+  /** Programmes perso (format de l'éditeur). */
+  readonly customProgramDocs = signal<CustomProgramDoc[]>([]);
+  readonly allPrograms = computed<Program[]>(() => [...PROGRAMS, ...this.customProgramDocs().map(customToProgram)]);
+  /** Programme en cours (un seul à la fois). */
+  readonly progress = signal<ProgramProgress | null>(null);
+  readonly activeProgram = computed<Program | null>(() => {
+    const p = this.progress();
+    return p ? (this.allPrograms().find((x) => x.id === p.programId) ?? null) : null;
+  });
   readonly ftpIsEstimate = computed(() => {
     const h = this.ftpHistory();
     return h.length === 0 || h[h.length - 1].source === 'estimation';
@@ -76,6 +95,7 @@ export class DataService {
     await this.storage.init();
     await this.loadSettings();
     await this.loadCustomWorkouts();
+    await this.loadPrograms();
     await this.recoverInterrupted();
     this.ready.set(true);
   }
@@ -167,6 +187,58 @@ export class DataService {
     this.customDocs.update((list) => list.filter((d) => d.id !== id));
   }
 
+  // --- Programmes ---
+
+  private async loadPrograms(): Promise<void> {
+    this.customProgramDocs.set(await this.storage.listCustomPrograms());
+    const s = await this.storage.getSettings();
+    try {
+      this.progress.set(s['programProgress'] ? (JSON.parse(s['programProgress']) as ProgramProgress) : null);
+    } catch {
+      this.progress.set(null);
+    }
+  }
+
+  findProgram(id: string): Program | undefined {
+    return this.allPrograms().find((p) => p.id === id);
+  }
+
+  getCustomProgramDoc(id: string): CustomProgramDoc | undefined {
+    return this.customProgramDocs().find((d) => d.id === id);
+  }
+
+  async saveCustomProgram(doc: CustomProgramDoc): Promise<void> {
+    const saved = { ...doc, updatedAt: new Date().toISOString() };
+    await this.storage.saveCustomProgram(saved);
+    this.customProgramDocs.update((list) => [saved, ...list.filter((d) => d.id !== saved.id)]);
+  }
+
+  async deleteCustomProgram(id: string): Promise<void> {
+    await this.storage.deleteCustomProgram(id);
+    this.customProgramDocs.update((list) => list.filter((d) => d.id !== id));
+    if (this.progress()?.programId === id) await this.setProgress(null);
+  }
+
+  private async setProgress(p: ProgramProgress | null): Promise<void> {
+    this.progress.set(p);
+    await this.storage.setSetting('programProgress', p ? JSON.stringify(p) : '');
+  }
+
+  /** Démarre (ou recommence) un programme : l'éventuel programme en cours est abandonné. */
+  async startProgram(programId: string): Promise<void> {
+    await this.setProgress({ programId, startedAt: new Date().toISOString(), slots: {} });
+  }
+
+  async abandonProgram(): Promise<void> {
+    await this.setProgress(null);
+  }
+
+  async setSlotState(ref: SlotRef, state: SlotState, sessionId?: string): Promise<void> {
+    const p = this.progress();
+    if (!p) return;
+    await this.setProgress(setSlot(p, ref, state, new Date().toISOString(), sessionId));
+  }
+
   async setWorkoutFilters(f: WorkoutFilters): Promise<void> {
     this.workoutFilters.set(f);
     await this.storage.setSetting('workoutFilters', JSON.stringify(f));
@@ -238,7 +310,18 @@ export class DataService {
       testResult: workout ? computeFtpTest(workout, points) : null,
     };
     await this.storage.saveSession(done);
+    await this.markProgramSlot(done, workout ?? this.findAnyWorkout(done.workoutId));
     return done;
+  }
+
+  /** Coche la séance du programme si elle a été faite au moins à moitié. */
+  private async markProgramSlot(s: Session, workout: Workout | undefined): Promise<void> {
+    const ref = s.program;
+    const p = this.progress();
+    if (!ref || !p || p.programId !== ref.programId || !s.summary) return;
+    const planned = workout ? (workout.testType === 'rampe' ? 600 : workoutDuration(workout)) : 0;
+    if (!countsAsDone(planned, s.summary.durationSec)) return;
+    await this.setSlotState({ week: ref.week, slot: ref.slot }, 'done', s.id);
   }
 
   /** Une séance restée « en cours » (plantage, redémarrage) est clôturée avec ses points. */
@@ -286,6 +369,7 @@ export class DataService {
         sessions.map(async (session) => ({ session, points: await this.storage.getPoints(session.id) })),
       ),
       customWorkouts: await this.storage.listCustomWorkouts(),
+      customPrograms: await this.storage.listCustomPrograms(),
     };
   }
 
@@ -299,8 +383,10 @@ export class DataService {
       for (let i = 0; i < points.length; i += 500) await this.storage.appendPoints(session.id, points.slice(i, i + 500));
     }
     for (const doc of data.customWorkouts ?? []) await this.storage.saveCustomWorkout(doc);
+    for (const doc of data.customPrograms ?? []) await this.storage.saveCustomProgram(doc);
     await this.loadSettings();
     await this.loadCustomWorkouts();
+    await this.loadPrograms();
     return data.sessions.length;
   }
 }

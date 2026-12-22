@@ -4,6 +4,7 @@ export * from './metrics';
 export * from './difficulty';
 export * from './workouts';
 export * from './custom-workouts';
+export * from './programs';
 export * from './player';
 export * from './ftp-test';
 export * from './ftms';
