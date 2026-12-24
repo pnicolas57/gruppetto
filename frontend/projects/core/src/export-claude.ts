@@ -1,3 +1,4 @@
+import { findCourse } from './courses';
 import { Session, Workout } from './model';
 import { feelingLabel, formatDateTime, formatDecimal, formatDuration } from './format';
 import { ZONES } from './zones';
@@ -35,6 +36,12 @@ export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
           : `arrêté à ${km(c.distanceM)} km`
       } (pentes ressenties ${c.feltPct} %, vitesse calculée pour ${c.riderKg} kg)`,
     );
+    const ref = findCourse(c.courseId);
+    if (ref?.winner) {
+      const w = ref.winner;
+      const gap = c.completed && c.timeSec !== null ? ` — écart : +${formatDuration(Math.max(0, c.timeSec - w.timeSec))}` : '';
+      lines.push(`Temps du vainqueur : ${formatDuration(w.timeSec)} (${w.rider}, ${ref.event})${gap}`);
+    }
     if (ctx.courseBest && c.completed && c.timeSec !== null) {
       const b = ctx.courseBest;
       lines.push(

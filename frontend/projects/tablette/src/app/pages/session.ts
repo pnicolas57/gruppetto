@@ -63,6 +63,14 @@ import { TopBar } from '../shared/top-bar';
             } @else if (best(); as b) {
               <span class="muted num">Record : {{ dur(b.timeSec) }}</span>
             }
+            @if (courseOf(c.courseId)?.winner; as w) {
+              <span class="muted num winner">
+                Vainqueur : {{ dur(w.timeSec) }} ({{ w.rider }})
+                @if (c.completed && c.timeSec !== null) {
+                  · écart +{{ dur(max0(c.timeSec - w.timeSec)) }}
+                }
+              </span>
+            }
             @if (courseOf(c.courseId); as course) {
               <app-elevation-profile
                 class="cprofile"
@@ -187,6 +195,9 @@ import { TopBar } from '../shared/top-bar';
       align-items: center;
       gap: 20px;
       flex-wrap: wrap;
+    }
+    .winner {
+      flex: 1 1 100%;
     }
     .cprofile {
       flex: 1 1 100%;
@@ -313,6 +324,7 @@ export class SessionPage implements OnInit {
   readonly speed = (m: number, sec: number) => ((m / sec) * 3.6).toFixed(1).replace('.', ',');
   private readonly allSessions = signal<Session[]>([]);
   readonly courseOf = (id: string) => findCourse(id) ?? null;
+  readonly max0 = (v: number) => Math.max(0, v);
 
   /** Meilleur passage terminé de ce circuit au même réglage des pentes. */
   readonly best = computed(() => {

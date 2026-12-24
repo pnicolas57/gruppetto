@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import {
   Course,
   CourseStats,
+  FAMOUS_CHRONOS,
   FAMOUS_CLIMBS,
   GENERATED_TYPES,
   GeneratedType,
@@ -50,6 +51,13 @@ const LEVELS = [
       <h2>Montées célèbres</h2>
       <div class="list">
         @for (c of famous(); track c.course.id) {
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+        }
+      </div>
+
+      <h2>Contre-la-montre célèbres</h2>
+      <div class="list">
+        @for (c of chronos(); track c.course.id) {
           <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
         }
       </div>
@@ -127,6 +135,8 @@ const LEVELS = [
             {{ c.course.name }}
             @if (c.course.from) {
               <small class="from">par {{ c.course.from }}</small>
+            } @else if (c.course.event) {
+              <small class="from">{{ c.course.event }}</small>
             }
           </h3>
           <span class="spacer"></span>
@@ -137,7 +147,9 @@ const LEVELS = [
         <div class="muted num">{{ statLine(c.stats) }}</div>
         <app-elevation-profile [course]="c.course" [height]="70" [labels]="false" />
         <div class="row foot">
-          @if (c.course.reconstructed) {
+          @if (c.course.winner; as w) {
+            <span class="muted small num">{{ w.rider }} : {{ fmt(w.timeSec) }}</span>
+          } @else if (c.course.reconstructed) {
             <span class="muted small">Profil reconstitué</span>
           }
           <span class="spacer"></span>
@@ -288,12 +300,13 @@ export class CircuitsPage implements OnInit {
   }
 
   readonly famous = computed(() => FAMOUS_CLIMBS.map((c) => this.card(c)));
+  readonly chronos = computed(() => FAMOUS_CHRONOS.map((c) => this.card(c)));
   readonly preview = computed(() =>
     this.card(generateCourse({ type: this.type(), level: this.level(), seed: this.seed() })),
   );
   readonly ridden = computed(() =>
     ridenCourseIds(this.sessions())
-      .filter((id) => !FAMOUS_CLIMBS.some((c) => c.id === id))
+      .filter((id) => ![...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS].some((c) => c.id === id))
       .map((id) => findCourse(id))
       .filter((c): c is Course => !!c)
       .map((c) => this.card(c)),

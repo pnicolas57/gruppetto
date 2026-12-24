@@ -10,6 +10,7 @@ import {
   FAMOUS_CLIMBS,
   courseRecords,
   courseTitle,
+  FAMOUS_CHRONOS,
   estimateCourseTime,
   ridenCourseIds,
   advance,
@@ -615,5 +616,59 @@ describe('records des circuits', () => {
     expect(text).toContain('Meilleur temps sur ce circuit : 1:03:20 (2 passages terminés)');
     const rec = exportSessionForClaude(sessions[1], { previousWeek: [], ftp30DaysAgo: null, courseBest: { timeSec: 3800, count: 2 } });
     expect(rec).toContain('Nouveau record sur ce circuit');
+  });
+});
+
+describe('contre-la-montre célèbres', () => {
+  it('reprend la longueur, les sommets et le temps des vainqueurs', () => {
+    const expected: [string, number, number][] = [
+      ['chrono-versailles-paris-1989', 24500, 26 * 60 + 57],
+      ['chrono-jo-paris-2024', 32400, 36 * 60 + 12],
+      ['chrono-utrecht-2015', 13800, 14 * 60 + 56],
+      ['chrono-planche-2020', 36200, 55 * 60 + 55],
+      ['chrono-passy-combloux-2023', 22400, 32 * 60 + 36],
+      ['chrono-monaco-nice-2024', 33700, 45 * 60 + 24],
+    ];
+    expect(FAMOUS_CHRONOS.map((c) => c.id)).toEqual(expected.map((e) => e[0]));
+    for (const [id, len, time] of expected) {
+      const c = findCourse(id)!;
+      expect(c.kind).toBe('chrono');
+      expect(courseStats(c).distanceM, id).toBe(len);
+      expect(c.winner?.timeSec, id).toBe(time);
+      expect(courseStats(c).maxGrade, id).toBeLessThanOrEqual(16);
+    }
+    // Arrivées en altitude : Planche des Belles Filles (1 035 m), Combloux (~975 m).
+    expect(Math.abs(courseStats(findCourse('chrono-planche-2020')!).topEle - 1035)).toBeLessThanOrEqual(10);
+    expect(Math.abs(courseStats(findCourse('chrono-passy-combloux-2023')!).topEle - 975)).toBeLessThanOrEqual(10);
+    // Monaco – Nice passe le col d'Èze (~507 m) et finit au bord de la mer.
+    const nice = courseStats(findCourse('chrono-monaco-nice-2024')!);
+    expect(Math.abs(nice.topEle - 507)).toBeLessThanOrEqual(15);
+    expect(findCourse('chrono-monaco-nice-2024')!.points.at(-1)!.ele).toBeLessThan(20);
+    // Utrecht : tout plat.
+    expect(courseStats(findCourse('chrono-utrecht-2015')!).maxGrade).toBeLessThan(2);
+    expect(courseTitle(findCourse('chrono-versailles-paris-1989')!)).toBe('Versailles – Paris (Tour de France 1989)');
+  });
+
+  it("donne au vainqueur une vitesse de chrono de haut niveau", () => {
+    for (const c of FAMOUS_CHRONOS) {
+      const kmh = (courseStats(c).distanceM / c.winner!.timeSec) * 3.6;
+      expect(kmh, c.id).toBeGreaterThan(38);
+      expect(kmh, c.id).toBeLessThan(56);
+    }
+  });
+
+  it('mentionne le temps du vainqueur dans l\'export pour Claude', () => {
+    const s = {
+      id: 'x', startedAt: '2026-12-24', endedAt: null, workoutId: 'circuit:chrono-versailles-paris-1989',
+      workoutName: 'Versailles – Paris (Tour de France 1989)', category: 'circuit' as const, ftp: 200, weightKg: 80,
+      status: 'done' as const, summary: null, testResult: null, feeling: null, note: '', intensity: 1,
+      syncStatus: 'local' as const,
+      course: {
+        courseId: 'chrono-versailles-paris-1989', courseName: 'Versailles – Paris', lengthM: 24500, gainM: 45,
+        distanceM: 24500, completed: true, timeSec: 2400, feltPct: 100, riderKg: 80,
+      },
+    };
+    const text = exportSessionForClaude(s, { previousWeek: [], ftp30DaysAgo: null });
+    expect(text).toContain('Temps du vainqueur : 26:57 (Greg LeMond, Tour de France 1989)');
   });
 });

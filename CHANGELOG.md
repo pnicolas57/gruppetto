@@ -3,6 +3,14 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape C : contre-la-montre célèbres
+
+- 6 chronos reconstitués, avec le temps réel du vainqueur : Versailles – Paris (Tour 1989, LeMond),
+  JO de Paris 2024 (Evenepoel), Utrecht (Tour 2015, Dennis), Lure – La Planche des Belles Filles
+  (Tour 2020, Pogačar), Passy – Combloux (Tour 2023, Vingegaard), Monaco – Nice (Tour 2024, Pogačar).
+- Nouvelle section « Contre-la-montre célèbres » ; temps et vitesse moyenne du vainqueur sur la fiche,
+  écart avec le vainqueur sur le bilan et dans l'export pour Claude.
+
 ## 0.9 — étape C : 5 nouvelles montées célèbres
 
 - Col du Tourmalet par Luz-Saint-Sauveur (19 km, 1 404 m) et par Sainte-Marie-de-Campan (17,2 km, 1 265 m).

@@ -22,3 +22,5 @@
   signalés comme tels), circuits générés identifiés par leur code (`COL2-4821`, déterministe : ne jamais
   changer le générateur sans versionner les codes). Pente envoyée au trainer bornée à −10 / +16 % et
   modulée par « pentes ressenties » ; la vitesse est toujours calculée sur la vraie pente.
+  Contre-la-montre célèbres (`FAMOUS_CHRONOS`, type `chrono`) : épreuve et temps réel du vainqueur
+  (sources publiques), profils reconstitués ; test dédié sur longueurs, sommets et temps.

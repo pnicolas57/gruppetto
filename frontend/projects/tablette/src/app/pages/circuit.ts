@@ -40,11 +40,25 @@ import { TopBar } from '../shared/top-bar';
           <app-elevation-profile [course]="c" [height]="profileHeight()" />
           @if (c.reconstructed) {
             <p class="muted small">
-              Profil reconstitué à partir des données publiques de la montée (longueur, dénivelé, pentes par
-              portion) : fidèle dans l'ensemble, sans le détail de chaque virage.
+              Profil reconstitué à partir des données publiques {{ c.kind === 'chrono' ? 'du parcours' : 'de la montée' }}
+              (longueur, dénivelé, pentes par portion) : fidèle dans l'ensemble, sans le détail de chaque virage.
             </p>
           }
         </section>
+
+        @if (c.winner; as w) {
+          <section class="panel winner">
+            <div>
+              <div class="muted">Temps du vainqueur · {{ c.event }}</div>
+              <div class="wtime"><b class="num">{{ fmt(w.timeSec) }}</b> {{ w.rider }}</div>
+            </div>
+            <span class="spacer"></span>
+            <div class="muted num right">
+              {{ dec(stats().distanceM / w.timeSec * 3.6) }} km/h de moyenne<br />
+              <small>sur un vélo de chrono, en position aérodynamique</small>
+            </div>
+          </section>
+        }
 
         <section class="stats">
           <div class="panel stat"><span>Distance</span><b class="num">{{ km(stats().distanceM) }} km</b></div>
@@ -128,6 +142,23 @@ import { TopBar } from '../shared/top-bar';
       font-size: 20px;
       margin-bottom: 10px;
     }
+    .winner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      border: 2px solid var(--accent);
+    }
+    .wtime {
+      font-size: 22px;
+    }
+    .wtime b {
+      font-size: 30px;
+      margin-right: 8px;
+    }
+    .right {
+      text-align: right;
+    }
     .stats {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -203,6 +234,9 @@ import { TopBar } from '../shared/top-bar';
       }
       .records {
         font-size: 16px;
+      }
+      .right {
+        text-align: left;
       }
     }
   `,

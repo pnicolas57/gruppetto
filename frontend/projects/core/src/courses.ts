@@ -6,7 +6,7 @@ import { advance, riderModel } from './physics';
  * est calculée à partir de la puissance. Un circuit est un profil (distance, altitude) échantillonné.
  */
 
-export type CourseKind = 'celebre' | 'genere';
+export type CourseKind = 'celebre' | 'chrono' | 'genere';
 export type GeneratedType = 'plat' | 'vallonne' | 'montagne' | 'col';
 
 export interface ProfilePoint {
@@ -26,7 +26,15 @@ export interface Course {
   kind: CourseKind;
   /** Profil reconstitué à partir de données publiques (pas une trace GPS). */
   reconstructed?: boolean;
+  /** Contre-la-montre célèbres : épreuve (« Tour de France 1989 ») et temps du vainqueur. */
+  event?: string;
+  winner?: CourseWinner;
   points: ProfilePoint[];
+}
+
+export interface CourseWinner {
+  rider: string;
+  timeSec: number;
 }
 
 export interface CourseStats {
@@ -338,6 +346,164 @@ export const FAMOUS_CLIMBS: readonly Course[] = [
   },
 ];
 
+// --- Contre-la-montre célèbres (profils reconstitués, temps réels des vainqueurs) ---
+
+export const FAMOUS_CHRONOS: readonly Course[] = [
+  {
+    id: 'chrono-versailles-paris-1989',
+    name: 'Versailles – Paris',
+    event: 'Tour de France 1989',
+    description:
+      "Le dernier chrono du Tour 1989, du château de Versailles aux Champs-Élysées par Chaville, Sèvres et les quais de Seine : Greg LeMond y reprend 58 secondes à Laurent Fignon et gagne le Tour pour 8 secondes, le plus petit écart de l'histoire.",
+    kind: 'chrono',
+    reconstructed: true,
+    winner: { rider: 'Greg LeMond', timeSec: 26 * 60 + 57 },
+    points: profileFromSections(135, [
+      km(1.5, 0.2),
+      km(2.0, 0.8),
+      km(3.0, -1.5),
+      km(2.5, -2.8),
+      km(11.0, 0.1),
+      km(2.5, 0),
+      km(2.0, 0.8),
+    ]),
+  },
+  {
+    id: 'chrono-jo-paris-2024',
+    name: 'Chrono des JO de Paris',
+    event: 'Jeux olympiques 2024',
+    description:
+      "Le contre-la-montre olympique de 2024, sous la pluie, des Invalides au bois de Vincennes et retour au pont Alexandre-III : un parcours presque plat, avec quelques faux plats, gagné par Remco Evenepoel devant Filippo Ganna.",
+    kind: 'chrono',
+    reconstructed: true,
+    winner: { rider: 'Remco Evenepoel', timeSec: 36 * 60 + 12 },
+    points: profileFromSections(32, [
+      km(3.8, 0.1),
+      km(0.4, 2),
+      km(0.4, -1.5),
+      km(3.0, 0.3),
+      km(0.5, 2),
+      km(2.0, 0.4),
+      km(0.5, -1.6),
+      km(3.0, 0.2),
+      km(0.4, 2.2),
+      km(3.0, 0.4),
+      km(0.4, -2),
+      km(3.0, -0.3),
+      km(0.5, 1.8),
+      km(3.0, -0.4),
+      km(0.4, -2),
+      km(3.0, -0.3),
+      km(0.3, 1.5),
+      km(3.3, -0.2),
+      km(1.5, -0.8),
+    ]),
+  },
+  {
+    id: 'chrono-utrecht-2015',
+    name: 'Utrecht',
+    event: 'Tour de France 2015',
+    description:
+      "Le chrono d'ouverture du Tour 2015 dans les rues d'Utrecht, tout plat avec ses virages et ses ponts sur les canaux : Rohan Dennis y établit le record de vitesse du Tour (55,4 km/h).",
+    kind: 'chrono',
+    reconstructed: true,
+    winner: { rider: 'Rohan Dennis', timeSec: 14 * 60 + 56 },
+    points: profileFromSections(5, [
+      km(2.0, 0),
+      km(0.2, 1.5),
+      km(0.2, -1.5),
+      km(3.0, 0),
+      km(0.2, 1.5),
+      km(0.2, -1.5),
+      km(3.5, 0),
+      km(0.2, 1.5),
+      km(0.2, -1.5),
+      km(4.1, 0),
+    ]),
+  },
+  {
+    id: 'chrono-planche-2020',
+    name: 'Lure – La Planche des Belles Filles',
+    event: 'Tour de France 2020',
+    description:
+      "L'avant-dernière étape du Tour 2020 : 30 km vallonnés au pied des Vosges, puis la montée de la Planche des Belles Filles (5,9 km à 8,5 %). Tadej Pogačar y reprend près de 2 minutes à Primož Roglič et prend le maillot jaune.",
+    kind: 'chrono',
+    reconstructed: true,
+    winner: { rider: 'Tadej Pogačar', timeSec: 55 * 60 + 55 },
+    points: profileFromSections(290, [
+      km(3.0, 0.2),
+      km(2.0, 1.5),
+      km(1.5, -1),
+      km(2.0, 2.5),
+      km(1.5, -2),
+      km(3.0, 0.8),
+      km(1.5, 3),
+      km(2.0, -2.5),
+      km(3.0, 1.3),
+      km(2.0, 1.2),
+      km(1.5, -1),
+      km(3.0, 2.0),
+      km(3.0, 1.8),
+      km(1.3, 1.5),
+      km(1.0, 7.5),
+      km(1.0, 9),
+      km(1.0, 8),
+      km(1.0, 9),
+      km(1.0, 8.5),
+      km(0.6, 7),
+      km(0.3, 14),
+    ]),
+  },
+  {
+    id: 'chrono-passy-combloux-2023',
+    name: 'Passy – Combloux',
+    event: 'Tour de France 2023',
+    description:
+      "Le chrono du Tour 2023 face au Mont-Blanc : la côte des Soudans, une longue partie plate par Sallanches, puis la côte de Domancy (2,5 km à 9,4 %, celle du championnat du monde 1980) et la montée finale vers Combloux. Jonas Vingegaard y écrase Tadej Pogačar.",
+    kind: 'chrono',
+    reconstructed: true,
+    winner: { rider: 'Jonas Vingegaard', timeSec: 32 * 60 + 36 },
+    points: profileFromSections(560, [
+      km(2.5, 1.5),
+      km(1.6, 8.5),
+      km(1.0, -1),
+      km(2.0, -3.5),
+      km(3.7, -2.8),
+      km(5.6, 0.55),
+      km(0.5, 7),
+      km(1.0, 10),
+      km(0.5, 11.5),
+      km(0.5, 9),
+      km(3.5, 4.5),
+    ]),
+  },
+  {
+    id: 'chrono-monaco-nice-2024',
+    name: 'Monaco – Nice',
+    event: 'Tour de France 2024',
+    description:
+      "Le chrono final du Tour 2024, premier Tour à ne pas finir à Paris : la montée de La Turbie (8,1 km à 5,6 %), le col d'Èze, puis la longue descente jusqu'à la promenade des Anglais. Tadej Pogačar y signe sa sixième victoire d'étape.",
+    kind: 'chrono',
+    reconstructed: true,
+    winner: { rider: 'Tadej Pogačar', timeSec: 45 * 60 + 24 },
+    points: profileFromSections(10, [
+      km(2.7, 0.2),
+      km(2.0, 6.5),
+      km(2.0, 5.5),
+      km(2.0, 5),
+      km(2.1, 5.5),
+      km(1.0, 0.5),
+      km(3.0, -3.2),
+      km(1.6, 8.1),
+      km(4.0, -4.5),
+      km(4.0, -4),
+      km(3.0, -3.5),
+      km(3.3, -1.8),
+      km(3.0, 0),
+    ]),
+  },
+];
+
 // --- Circuits générés (déterministes : un même code redonne le même circuit) ---
 
 export const GENERATED_TYPES: readonly { type: GeneratedType; label: string; letters: string; description: string }[] = [
@@ -455,12 +621,14 @@ export function generateCourse(spec: GeneratedSpec): Course {
 
 /** Nom complet d'un circuit : « Col du Tourmalet par Luz-Saint-Sauveur ». */
 export function courseTitle(c: Course): string {
-  return c.from ? `${c.name} par ${c.from}` : c.name;
+  if (c.from) return `${c.name} par ${c.from}`;
+  if (c.event) return `${c.name} (${c.event})`;
+  return c.name;
 }
 
 /** Circuit par identifiant : montée célèbre ou code de circuit généré. */
 export function findCourse(id: string): Course | undefined {
-  const famous = FAMOUS_CLIMBS.find((c) => c.id === id);
+  const famous = FAMOUS_CLIMBS.find((c) => c.id === id) ?? FAMOUS_CHRONOS.find((c) => c.id === id);
   if (famous) return famous;
   const spec = parseCourseCode(id);
   return spec ? generateCourse(spec) : undefined;
