@@ -29,7 +29,15 @@
                 "input": "projects/tablette/public"
               }
             ],
-            "styles": ["projects/tablette/src/styles.scss"]
+            "styles": [
+              "@fontsource-variable/archivo/wdth.css",
+              "@fontsource/sofia-sans/400.css",
+              "@fontsource/sofia-sans/600.css",
+              "@fontsource/sofia-sans/800.css",
+              "@fontsource/sofia-sans-extra-condensed/800.css",
+              "@fontsource/sofia-sans-extra-condensed/900.css",
+              "projects/tablette/src/styles.scss"
+            ]
           },
           "configurations": {
             "production": {

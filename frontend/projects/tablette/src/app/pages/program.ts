@@ -38,7 +38,7 @@ interface SlotRow {
           <div class="row meta">
             <app-level-badge [level]="stats().level" [from]="stats().levelFrom" [to]="stats().levelTo" />
             <span class="muted num">
-              {{ stats().weeks }} semaines · {{ stats().sessions }} séances · ~{{ hours(stats().avgWeeklyMinutes) }} par semaine
+              {{ stats().weeks }} semaines, {{ stats().sessions }} séances, environ {{ hours(stats().avgWeeklyMinutes) }} par semaine
             </span>
             @if (p.origin === 'perso') {
               <span class="perso">Perso</span>
@@ -55,13 +55,13 @@ interface SlotRow {
             <div class="row">
               <b>En cours depuis le {{ startedAt() }}</b>
               <span class="spacer"></span>
-              <span class="muted num">{{ completion()?.done }} faite(s) · {{ completion()?.skipped }} sautée(s) · {{ completion()?.total }} au total</span>
+              <span class="muted num">{{ completion()?.done }} faite(s), {{ completion()?.skipped }} sautée(s), {{ completion()?.total }} au total</span>
             </div>
             <div class="progress"><i [style.width.%]="progressPct()"></i></div>
             @if (next(); as n) {
               <div class="row next">
                 <div>
-                  <div class="muted small">Prochaine séance · semaine {{ n.ref.week + 1 }}, séance {{ n.ref.slot + 1 }}</div>
+                  <div class="muted small">Prochaine séance : semaine {{ n.ref.week + 1 }}, séance {{ n.ref.slot + 1 }}</div>
                   <div class="next-name">{{ n.workout?.name ?? 'Séance introuvable' }}</div>
                 </div>
                 <span class="spacer"></span>
@@ -163,14 +163,14 @@ interface SlotRow {
       font-size: 14px;
       font-weight: 600;
       padding: 3px 10px;
-      border-radius: 999px;
-      background: #3a2a12;
-      color: #ffb066;
+      border-radius: var(--radius-pill);
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .progress {
       height: 12px;
       background: var(--panel-2);
-      border-radius: 6px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
     .progress i {
@@ -207,7 +207,7 @@ interface SlotRow {
       align-items: center;
       gap: 14px;
       padding: 10px 12px;
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--panel-2);
     }
     .slot.next {

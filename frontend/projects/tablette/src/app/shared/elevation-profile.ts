@@ -1,15 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Course, courseLength, elevationAt } from '@gruppetto/core';
+import { DataService } from '../services/data.service';
 
-/** Couleur d'une pente, du vert (facile) au rouge foncé (très raide) ; descentes en bleu. */
+/**
+ * Couleur d'une pente, avec le code des pistes de ski repris par les bornes de col :
+ * vert (moins de 4 %), bleu (4 à 7 %), rouge (7 à 10 %), noir (au-delà). Descentes en gris.
+ */
 export function gradeColor(g: number): string {
-  if (g < -1) return '#3b82f6';
-  if (g < 3) return '#22c55e';
-  if (g < 6) return '#eab308';
-  if (g < 9) return '#f97316';
-  if (g < 12) return '#ef4444';
-  return '#991b1b';
+  if (g < -1) return '#8e9398';
+  if (g < 4) return '#2e8b57';
+  if (g < 7) return '#2563b8';
+  if (g < 10) return '#c8302c';
+  return '#1f2225';
 }
+
+export const GRADE_LEGEND = 'vert moins de 4 %, bleu de 4 à 7 %, rouge de 7 à 10 %, noir au-delà';
+
+let nextId = 0;
 
 interface Slice {
   points: string;
@@ -21,14 +28,28 @@ interface Slice {
   selector: 'app-elevation-profile',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <svg [attr.viewBox]="'0 0 1000 ' + height()" preserveAspectRatio="none" [style.height.px]="height()">
-      @for (s of slices(); track $index) {
-        <polygon [attr.points]="s.points" [attr.fill]="s.color" />
-      }
-      @if (marker(); as m) {
-        <rect x="0" y="0" [attr.width]="m.x" [attr.height]="height()" fill="rgba(14,16,20,0.5)" />
-        <line [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="height()" stroke="#fff" stroke-width="3" />
-        <circle [attr.cx]="m.x" [attr.cy]="m.y" r="7" fill="#fff" stroke="#0e1014" stroke-width="3" />
+    <svg [attr.viewBox]="'0 0 1000 ' + height()" preserveAspectRatio="none" [style.height.px]="height()" aria-hidden="true">
+      @if (carnet()) {
+        <defs>
+          <pattern [attr.id]="hatchId" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="9" stroke="#1b2430" stroke-width="2.5" />
+          </pattern>
+        </defs>
+        <polygon [attr.points]="outline().rest" [attr.fill]="hatchFill" stroke="#1b2430" stroke-width="2" vector-effect="non-scaling-stroke" />
+        @if (outline().done) {
+          <polygon [attr.points]="outline().done" fill="#1b2430" />
+        }
+        @if (marker(); as m) {
+          <line [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="height()" stroke="#c62828" stroke-width="4" vector-effect="non-scaling-stroke" />
+        }
+      } @else {
+        @for (s of slices(); track $index) {
+          <polygon [attr.points]="s.points" [attr.fill]="s.color" />
+        }
+        @if (marker(); as m) {
+          <rect x="0" y="0" [attr.width]="m.x" [attr.height]="height()" fill="rgba(31,34,37,0.45)" />
+          <line [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="height()" stroke="#1f2225" stroke-width="4" vector-effect="non-scaling-stroke" />
+        }
       }
     </svg>
     @if (labels()) {
@@ -46,8 +67,8 @@ interface Slice {
     svg {
       width: 100%;
       display: block;
-      border-radius: 10px;
-      background: #12151b;
+      background: var(--profile-bg);
+      border-bottom: 2px solid var(--text);
     }
     .labels {
       display: flex;
@@ -59,6 +80,11 @@ interface Slice {
   `,
 })
 export class ElevationProfile {
+  private readonly data = inject(DataService);
+  readonly carnet = computed(() => this.data.theme() === 'carnet');
+  readonly hatchId = `hachures-${nextId++}`;
+  readonly hatchFill = `url(#${this.hatchId})`;
+
   readonly course = input.required<Course>();
   /** Distance parcourue (m) ; null = pas de curseur. */
   readonly position = input<number | null>(null);
@@ -127,6 +153,28 @@ export class ElevationProfile {
       });
     }
     return out;
+  });
+
+  /** Thème road book : partie faite en noir plein, reste en hachures. */
+  readonly outline = computed(() => {
+    const c = this.course();
+    const { from, to } = this.range();
+    const h = this.height();
+    const pos = this.position();
+    const n = 120;
+    const step = (to - from) / n;
+    const pts: { x: number; y: number; d: number }[] = [];
+    for (let i = 0; i <= n; i++) {
+      const d = from + i * step;
+      pts.push({ x: this.x(d), y: this.y(elevationAt(c, d)), d });
+    }
+    const poly = (list: { x: number; y: number }[]) =>
+      list.length < 2 ? '' : `${list[0].x},${h} ${list.map((p) => `${p.x},${p.y}`).join(' ')} ${list[list.length - 1].x},${h}`;
+    if (pos === null || pos <= from) return { done: '', rest: poly(pts) };
+    const mid = { x: this.x(Math.min(pos, to)), y: this.y(elevationAt(c, Math.min(pos, to))) };
+    const done = [...pts.filter((p) => p.d < pos), mid];
+    const rest = [mid, ...pts.filter((p) => p.d > pos)];
+    return { done: poly(done), rest: poly(rest) };
   });
 
   readonly marker = computed(() => {

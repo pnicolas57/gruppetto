@@ -49,7 +49,7 @@ import { TopBar } from '../shared/top-bar';
         @if (c.winner; as w) {
           <section class="panel winner">
             <div>
-              <div class="muted">Temps du vainqueur · {{ c.event }}</div>
+              <div class="muted">Temps du vainqueur, {{ c.event }}</div>
               <div class="wtime"><b class="num">{{ fmt(w.timeSec) }}</b> {{ w.rider }}</div>
             </div>
             <span class="spacer"></span>

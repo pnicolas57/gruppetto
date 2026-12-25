@@ -3,6 +3,20 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — nouvelle interface : thèmes « Borne » et « Road book »
+
+- Deux apparences au choix (Réglages → Apparence) :
+  - Borne (sombre, par défaut) : fond bitume, panneaux clairs à bandeau de couleur comme les bornes
+    de col, chiffres étroits Archivo ;
+  - Road book (clair) : papier, encre bleu-noir, filets plutôt que cartes, profils hachurés,
+    Sofia Sans.
+- Pentes avec le code couleur des bornes de col (vert, bleu, rouge, noir), descentes en gris.
+- Écran d'effort des circuits : bornes kilométriques avec la pente moyenne de chaque kilomètre
+  (thème Borne), profil hachuré avec la position (thème Road book).
+- Gros chiffres plus grands sur les écrans d'effort ; puissance sur un panneau coloré selon la zone.
+- Coins droits partout, textes sans les suites « A · B · C ».
+- Polices incluses dans l'appli (fonctionne hors ligne).
+
 ## 0.9 — étape C : contre-la-montre célèbres
 
 - 6 chronos reconstitués, avec le temps réel du vainqueur : Versailles – Paris (Tour 1989, LeMond),

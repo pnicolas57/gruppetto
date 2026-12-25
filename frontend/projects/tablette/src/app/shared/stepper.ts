@@ -25,7 +25,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       display: flex;
       align-items: center;
       background: var(--panel-2);
-      border-radius: 12px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
     .b {

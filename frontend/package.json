@@ -30,6 +30,9 @@
     "@capacitor/share": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
     "@capawesome/capacitor-file-picker": "^9.0.0",
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource/sofia-sans": "^6.0.0",
+    "@fontsource/sofia-sans-extra-condensed": "^6.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

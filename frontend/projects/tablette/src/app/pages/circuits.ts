@@ -231,7 +231,7 @@ const LEVELS = [
       color: var(--text);
       font: inherit;
       font-size: 16px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       min-height: 44px;
       padding: 0 16px;
       cursor: pointer;
@@ -248,7 +248,7 @@ const LEVELS = [
       display: grid;
       gap: 8px;
       background: var(--panel-2);
-      border-radius: 12px;
+      border-radius: var(--radius);
       padding: 14px;
       color: var(--text);
       text-decoration: none;
@@ -320,7 +320,7 @@ export class CircuitsPage implements OnInit {
     const km = (s.distanceM / 1000).toFixed(1).replace('.', ',');
     const avg = s.avgClimbGrade.toFixed(1).replace('.', ',');
     const max = s.maxGrade.toFixed(1).replace('.', ',');
-    return `${km} km · ${s.gainM} m D+ · montées à ${avg} % · max ${max} %`;
+    return `${km} km, ${s.gainM} m de montée, pentes moyennes de ${avg} %, jusqu'à ${max} %`;
   }
 
   setType(t: GeneratedType): void {

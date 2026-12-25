@@ -3,12 +3,14 @@ import { Router } from '@angular/router';
 import { TRAINER_MAX_GRADE, courseTitle, formatDuration } from '@gruppetto/core';
 import { CoursePlayerService } from '../services/course-player.service';
 import { SensorsService } from '../services/sensors.service';
-import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
+import { DataService } from '../services/data.service';
+import { ElevationProfile, GRADE_LEGEND, gradeColor } from '../shared/elevation-profile';
+import { KmBornes } from '../shared/km-bornes';
 
 /** Écran d'effort d'un circuit en mode simulation. */
 @Component({
   selector: 'app-circuit-ride',
-  imports: [ElevationProfile],
+  imports: [ElevationProfile, KmBornes],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (player.course(); as c) {
@@ -22,34 +24,33 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
         }
 
         <section class="top">
-          <div class="panel">
+          <div class="panel where">
             <div class="muted name">{{ title(c) }}</div>
-            <div class="left num">{{ km(player.remaining()) }} <small>km restants</small></div>
+            <div class="left"><span class="fig">{{ km(player.remaining()) }}</span> <small>km restants</small></div>
             <div class="muted num">
-              {{ km(player.distance()) }} / {{ km(player.length()) }} km · altitude {{ player.elevation() }} m ·
+              {{ km(player.distance()) }} km faits sur {{ km(player.length()) }}, altitude {{ player.elevation() }} m,
               encore {{ player.climbLeft() }} m de montée
             </div>
           </div>
           <div class="panel total">
-            <div class="total-time num">{{ fmt(player.elapsed()) }}</div>
+            <div class="total-time fig">{{ fmt(player.elapsed()) }}</div>
             @if (player.gapToBest(); as gap) {
               <div class="gap num" [class.ahead]="gap < 0">
-                {{ gap < 0 ? '−' : '+' }}{{ fmt(abs(gap)) }} sur ton record
+                {{ fmt(abs(gap)) }} {{ gap < 0 ? "d'avance sur" : 'de retard sur' }} ton record
               </div>
             } @else if (player.bestTime(); as best) {
               <div class="muted num">record {{ fmt(best) }}</div>
             } @else {
-              <div class="muted num">moy. {{ dec(player.avgSpeed()) }} km/h</div>
+              <div class="muted num">{{ dec(player.avgSpeed()) }} km/h de moyenne</div>
             }
           </div>
         </section>
 
         <section class="metrics">
-          <div class="panel grade" [style.border-color]="color()">
+          <div class="sign grade" [style.--sign-cap]="color()">
             <div class="label">Pente</div>
-            <div class="big num" [style.color]="color()">{{ gradeText() }}</div>
+            <div class="value"><span class="big fig">{{ gradeText() }}</span><span class="u">%</span></div>
             <div class="unit">
-              %
               @if (capped()) {
                 <span class="chip">trainer à {{ player.sentGrade() }} %</span>
               } @else if (player.feltPct() < 100 && player.grade() > 0) {
@@ -59,33 +60,40 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
           </div>
           <div class="panel">
             <div class="label">Puissance</div>
-            <div class="big num">{{ sensors.power3s() ?? '—' }}</div>
-            <div class="unit">W</div>
+            <div class="value"><span class="big fig">{{ sensors.power3s() ?? '—' }}</span><span class="u">W</span></div>
           </div>
           <div class="panel">
             <div class="label">Vitesse</div>
-            <div class="mid num">{{ dec(player.speedKmh()) }}</div>
+            <div class="mid fig">{{ dec(player.speedKmh()) }}</div>
             <div class="unit">km/h</div>
           </div>
           <div class="panel">
             <div class="label">Cadence</div>
-            <div class="mid num">{{ sensors.cadence() ?? '—' }}</div>
+            <div class="mid fig">{{ sensors.cadence() ?? '—' }}</div>
             <div class="unit">rpm</div>
           </div>
           <div class="panel">
             <div class="label">Cardio</div>
-            <div class="mid num">{{ sensors.heartRate() ?? '—' }}</div>
+            <div class="mid fig">{{ sensors.heartRate() ?? '—' }}</div>
             <div class="unit">bpm</div>
           </div>
         </section>
 
         <div class="profiles">
-          <app-elevation-profile
-            [course]="c"
-            [position]="player.distance()"
-            [window]="3000"
-            [height]="zoomHeight()"
-          />
+          @if (carnet()) {
+            <app-elevation-profile
+              [course]="c"
+              [position]="player.distance()"
+              [window]="3000"
+              [height]="zoomHeight()"
+            />
+          } @else {
+            <div class="legend muted">
+              <span>Pente moyenne de chaque kilomètre</span>
+              <span class="hide-small">{{ legend }}</span>
+            </div>
+            <app-km-bornes [course]="c" [position]="player.distance()" [count]="bornesCount()" />
+          }
           <app-elevation-profile [course]="c" [position]="player.distance()" [height]="40" [labels]="false" />
         </div>
 
@@ -120,17 +128,17 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       overflow-y: auto;
     }
     .alert {
-      border-radius: 12px;
+      border-radius: var(--radius);
       padding: 12px 18px;
       font-size: 22px;
       font-weight: 600;
       text-align: center;
-      background: #2a2412;
-      color: #f6e3a1;
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .alert.danger {
-      background: #5a1414;
-      color: #fff;
+      background: var(--danger);
+      color: var(--danger-ink);
     }
     .alert.go {
       background: var(--accent);
@@ -145,9 +153,8 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       font-size: 20px;
     }
     .left {
-      font-size: 64px;
-      font-weight: 700;
-      line-height: 1.05;
+      font-size: 72px;
+      line-height: 1;
     }
     .left small {
       font-size: 24px;
@@ -158,8 +165,7 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       text-align: right;
     }
     .total-time {
-      font-size: 56px;
-      font-weight: 600;
+      font-size: 64px;
     }
     .gap {
       font-size: 22px;
@@ -176,26 +182,64 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       gap: 12px;
       min-height: 0;
     }
-    .metrics .panel {
+    .metrics > * {
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      border: 4px solid transparent;
+      padding: 10px;
+    }
+    .value {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .u {
+      font-size: 30px;
+      font-weight: 800;
+    }
+    .grade .label {
+      color: var(--sign-muted);
+    }
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+    }
+    :host-context([data-theme='carnet']) .top .panel {
+      border: 0;
+      border-bottom: 3px solid var(--text);
+      padding: 4px 0 10px;
+    }
+    :host-context([data-theme='carnet']) .metrics {
+      gap: 0;
+    }
+    :host-context([data-theme='carnet']) .metrics > * {
+      border: 0;
+      border-left: 1px solid var(--text);
+      align-items: flex-start;
+      padding: 4px 18px;
+    }
+    :host-context([data-theme='carnet']) .metrics > :first-child {
+      border-left: 0;
+      padding-left: 0;
+    }
+    :host-context([data-theme='carnet']) .grade .big {
+      color: var(--highlight);
+    }
+    :host-context([data-theme='carnet']) .controls {
+      border-top: 3px solid var(--text);
+      padding-top: 10px;
     }
     .label {
       color: var(--muted);
       font-size: 22px;
     }
     .big {
-      font-size: 120px;
-      font-weight: 800;
-      line-height: 1;
+      font-size: 150px;
     }
     .mid {
-      font-size: 64px;
-      font-weight: 700;
-      line-height: 1.05;
+      font-size: 80px;
     }
     .unit {
       color: var(--muted);
@@ -206,7 +250,7 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       display: inline-block;
       margin-left: 8px;
       padding: 2px 10px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       background: var(--panel-2);
       color: var(--text);
       font-size: 16px;
@@ -284,11 +328,7 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 8px;
       }
-      .metrics .grade,
-      .metrics .panel:nth-child(2) {
-        grid-column: span 1;
-      }
-      .metrics .panel {
+      .metrics > * {
         padding: 8px 4px;
       }
       .metrics .grade {
@@ -300,6 +340,25 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       }
       .big {
         font-size: 72px;
+      }
+      .u {
+        font-size: 18px;
+      }
+      .metrics > :nth-child(2) .big {
+        font-size: 52px;
+      }
+      .metrics > :nth-child(2) .u {
+        font-size: 14px;
+      }
+      :host-context([data-theme='carnet']) .metrics > * {
+        padding: 4px 8px;
+      }
+      :host-context([data-theme='carnet']) .metrics > :nth-child(3) {
+        border-left: 0;
+        padding-left: 0;
+      }
+      .hide-small {
+        display: none;
       }
       .mid {
         font-size: 40px;
@@ -362,7 +421,7 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       .metrics {
         gap: 6px;
       }
-      .metrics .panel {
+      .metrics > * {
         padding: 4px;
         border-width: 3px;
       }
@@ -372,6 +431,12 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
       }
       .big {
         font-size: 60px;
+      }
+      .u {
+        font-size: 16px;
+      }
+      .hide-small {
+        display: none;
       }
       .mid {
         font-size: 36px;
@@ -398,6 +463,9 @@ import { ElevationProfile, gradeColor } from '../shared/elevation-profile';
 })
 export class CircuitRidePage implements OnInit {
   readonly player = inject(CoursePlayerService);
+  private readonly data = inject(DataService);
+  readonly carnet = computed(() => this.data.theme() === 'carnet');
+  readonly legend = GRADE_LEGEND;
   readonly sensors = inject(SensorsService);
   private readonly router = inject(Router);
 
@@ -413,6 +481,7 @@ export class CircuitRidePage implements OnInit {
   readonly color = computed(() => gradeColor(this.player.grade()));
   readonly gradeText = computed(() => this.player.grade().toFixed(1).replace('.', ',').replace(/^-/, '−'));
   readonly capped = computed(() => this.player.grade() * (this.player.feltPct() / 100) > TRAINER_MAX_GRADE);
+  readonly bornesCount = computed(() => (this.viewport().w < 700 ? 7 : 12));
   readonly zoomHeight = computed(() => {
     const { w, h } = this.viewport();
     if (h < 500) return 56;

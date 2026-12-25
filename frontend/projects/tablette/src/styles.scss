@@ -1,18 +1,92 @@
-/* Gruppetto : thème sombre, gros éléments tactiles, lisible pendant l'effort. */
-:root {
-  --bg: #0e1014;
-  --panel: #181b22;
-  --panel-2: #222631;
-  --line: #2e3340;
-  --text: #f2f4f8;
-  --muted: #9aa3b5;
-  --accent: #ff7a1a;
-  --accent-ink: #1a0d00;
-  --ok: #22c55e;
-  --warn: #eab308;
-  --danger: #ef4444;
-  --radius: 16px;
+/*
+ * Gruppetto : deux thèmes, choisis dans les réglages.
+ * - « borne » (sombre, par défaut) : asphalte et panneaux de col, chiffres étroits Archivo.
+ * - « carnet » (clair) : road book, papier, encre et filets, Sofia Sans.
+ * Les écrans n'utilisent que ces variables : aucune couleur en dur hors des pentes et des zones.
+ */
+:root,
+[data-theme='borne'] {
+  --bg: #34383c;
+  --panel: #454a4f;
+  --panel-2: #555b61;
+  --panel-border: transparent;
+  --line: #6b7075;
+  --text: #f4f4f1;
+  --muted: #cdd0cb;
+  --accent: #f4f4f1;
+  --accent-ink: #1f2225;
+  --highlight: #f4f4f1;
+  --sign: #f4f4f1;
+  --sign-ink: #1f2225;
+  --sign-muted: #4d5256;
+  --ok: #7fd18b;
+  --warn: #f2b84b;
+  --danger: #c8302c;
+  --danger-ink: #ffffff;
+  --note-bg: #5a4a22;
+  --note-ink: #fbecc4;
+  --err-bg: #6a2321;
+  --err-ink: #ffe1df;
+  --okbox-bg: #2d5235;
+  --okbox-ink: #dcf5e0;
+  --profile-bg: #f4f4f1;
+  --done-overlay: rgba(31, 34, 37, 0.45);
+  --cursor: #1f2225;
+  --chart-bg: #2c2f33;
+  --chart-power: #f4f4f1;
+  --chart-target: #8e9398;
+  --chart-hr: #ff8a80;
+  --tile-top: 10px solid #f4f4f1;
+  --radius: 0px;
+  --radius-pill: 0px;
+  --font-body: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --font-num: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
+  --num-stretch: 66%;
+  --head-stretch: 80%;
+  --head-weight: 800;
   color-scheme: dark;
+}
+
+[data-theme='carnet'] {
+  --bg: #fafaf7;
+  --panel: #fafaf7;
+  --panel-2: #ecede8;
+  --panel-border: #1b2430;
+  --line: #c9ccd1;
+  --text: #1b2430;
+  --muted: #4a5563;
+  --accent: #c62828;
+  --accent-ink: #ffffff;
+  --highlight: #c62828;
+  --sign: #fafaf7;
+  --sign-ink: #1b2430;
+  --sign-muted: #4a5563;
+  --ok: #1e6b3a;
+  --warn: #8a5300;
+  --danger: #1b2430;
+  --danger-ink: #fafaf7;
+  --note-bg: #f6ecc8;
+  --note-ink: #4a3500;
+  --err-bg: #f8dcda;
+  --err-ink: #7a1414;
+  --okbox-bg: #dceedf;
+  --okbox-ink: #154a28;
+  --profile-bg: transparent;
+  --done-overlay: rgba(27, 36, 48, 0.12);
+  --cursor: #c62828;
+  --chart-bg: transparent;
+  --chart-power: #1b2430;
+  --chart-target: #9aa0a6;
+  --chart-hr: #c62828;
+  --tile-top: 3px solid #1b2430;
+  --radius: 0px;
+  --radius-pill: 0px;
+  --font-body: 'Sofia Sans', system-ui, sans-serif;
+  --font-num: 'Sofia Sans Extra Condensed', 'Sofia Sans', system-ui, sans-serif;
+  --num-stretch: 100%;
+  --head-stretch: 100%;
+  --head-weight: 900;
+  color-scheme: light;
 }
 
 * {
@@ -26,7 +100,7 @@ body {
   height: 100%;
   background: var(--bg);
   color: var(--text);
-  font-family: Roboto, 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 18px;
   user-select: none;
   overscroll-behavior: none;
@@ -36,11 +110,23 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
+  font-family: var(--font-num);
+  font-stretch: var(--head-stretch);
+  font-weight: var(--head-weight);
+  letter-spacing: 0.005em;
 }
 
 .num {
   font-variant-numeric: tabular-nums;
+}
+
+/* Gros chiffres lisibles pendant l'effort : police étroite et très grasse. */
+.fig {
+  font-family: var(--font-num);
+  font-stretch: var(--num-stretch);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.95;
 }
 
 .muted {
@@ -55,19 +141,36 @@ h3 {
 
 .panel {
   background: var(--panel);
+  border: 1px solid var(--panel-border);
   border-radius: var(--radius);
   padding: 20px;
 }
 
+/* Panneau de col : fond clair, bandeau de couleur en haut (thème borne). */
+.sign {
+  background: var(--sign);
+  color: var(--sign-ink);
+  border: 1px solid var(--panel-border);
+  border-top: 14px solid var(--sign-cap, var(--danger));
+
+  .muted {
+    color: var(--sign-muted);
+  }
+}
+
+[data-theme='carnet'] .sign {
+  border-top: 3px solid var(--text);
+}
+
 .btn {
   appearance: none;
-  border: 0;
-  border-radius: 14px;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
   min-height: 60px;
   padding: 0 24px;
   font: inherit;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: 700;
   background: var(--panel-2);
   color: var(--text);
   display: inline-flex;
@@ -78,7 +181,12 @@ h3 {
   text-decoration: none;
 
   &:active {
-    filter: brightness(1.25);
+    filter: brightness(1.15);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--highlight);
+    outline-offset: 2px;
   }
 
   &:disabled {
@@ -91,19 +199,48 @@ h3 {
   }
 
   &.danger {
-    background: #4a1f1f;
-    color: #ffd2d2;
+    background: var(--danger);
+    color: var(--danger-ink);
   }
 
   &.ghost {
     background: transparent;
-    border: 2px solid var(--line);
+    border-color: var(--line);
   }
 
   &.small {
     min-height: 46px;
     font-size: 17px;
     padding: 0 16px;
+  }
+}
+
+[data-theme='carnet'] .btn {
+  background: transparent;
+  border-color: var(--text);
+
+  &.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  &.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+
+  &.ghost {
+    border-color: var(--line);
+  }
+
+  &:active {
+    filter: none;
+    background: var(--panel-2);
+  }
+
+  &.primary:active,
+  &.danger:active {
+    filter: brightness(0.9);
   }
 }
 
@@ -125,46 +262,62 @@ h3 {
 .tag {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--panel-2);
   font-size: 15px;
+  color: var(--text);
+}
+
+[data-theme='carnet'] .tag {
+  background: transparent;
+  border: 1px solid var(--line);
   color: var(--muted);
 }
 
 .notice {
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 14px 18px;
-  background: #2a2412;
-  color: #f6e3a1;
+  background: var(--note-bg);
+  color: var(--note-ink);
   line-height: 1.4;
 
   &.error {
-    background: #3a1717;
-    color: #ffcaca;
+    background: var(--err-bg);
+    color: var(--err-ink);
   }
 
   &.ok {
-    background: #13301f;
-    color: #bdf5cf;
+    background: var(--okbox-bg);
+    color: var(--okbox-ink);
   }
 }
 
 input[type='number'],
 input[type='text'],
-textarea {
+textarea,
+select {
   font: inherit;
   font-size: 22px;
   color: var(--text);
   background: var(--panel-2);
   border: 2px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 10px 14px;
   width: 100%;
 
   &:focus {
     outline: none;
-    border-color: var(--accent);
+    border-color: var(--highlight);
   }
+}
+
+[data-theme='carnet'] input[type='number'],
+[data-theme='carnet'] input[type='text'],
+[data-theme='carnet'] textarea,
+[data-theme='carnet'] select {
+  background: #ffffff;
+  border-color: var(--text);
+  border-width: 1px;
 }
 
 textarea {

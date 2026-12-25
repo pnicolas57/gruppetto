@@ -33,7 +33,7 @@ import { TopBar } from '../shared/top-bar';
             <h2>{{ s.workoutName }}</h2>
             <div class="muted">{{ date(s.startedAt) }} — FTP {{ s.ftp }} W</div>
             @if (s.program; as pr) {
-              <div class="muted">Programme « {{ pr.programName }} » · semaine {{ pr.week + 1 }} · séance {{ pr.slot + 1 }}</div>
+              <div class="muted">Programme « {{ pr.programName }} », semaine {{ pr.week + 1 }}, séance {{ pr.slot + 1 }}</div>
             }
           </div>
           <span class="spacer"></span>
@@ -49,7 +49,7 @@ import { TopBar } from '../shared/top-bar';
               @if (c.completed && c.timeSec !== null) {
                 <div class="new-ftp">Circuit bouclé en <b class="num">{{ dur(c.timeSec) }}</b></div>
                 <div class="muted num">
-                  {{ km(c.lengthM) }} km · {{ c.gainM }} m D+ · {{ speed(c.lengthM, c.timeSec) }} km/h de moyenne ·
+                  {{ km(c.lengthM) }} km, {{ c.gainM }} m de montée, {{ speed(c.lengthM, c.timeSec) }} km/h de moyenne,
                   pentes ressenties {{ c.feltPct }} %
                 </div>
               } @else {
@@ -67,7 +67,7 @@ import { TopBar } from '../shared/top-bar';
               <span class="muted num winner">
                 Vainqueur : {{ dur(w.timeSec) }} ({{ w.rider }})
                 @if (c.completed && c.timeSec !== null) {
-                  · écart +{{ dur(max0(c.timeSec - w.timeSec)) }}
+                  , écart +{{ dur(max0(c.timeSec - w.timeSec)) }}
                 }
               </span>
             }
@@ -248,7 +248,7 @@ import { TopBar } from '../shared/top-bar';
     .zbar {
       height: 14px;
       background: var(--panel-2);
-      border-radius: 7px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
     .zbar i {

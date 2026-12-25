@@ -47,14 +47,14 @@ import { ProgramStats, ProgramWeek, levelForScore, levelInfo } from '@gruppetto/
       left: 0;
       right: 0;
       bottom: 0;
-      border-radius: 5px 5px 2px 2px;
+      border-radius: var(--radius);
       min-height: 4px;
     }
     .bar.recovery {
       opacity: 0.45;
     }
     .current .bar {
-      outline: 3px solid #fff;
+      outline: 3px solid var(--text);
       outline-offset: 1px;
     }
     .lbl {
@@ -77,7 +77,7 @@ export class WeekBars {
     return st.perWeek.map((w, i) => ({
       minutes: w.minutes,
       pct: (w.minutes / max) * 100,
-      color: w.avgScore ? levelInfo(levelForScore(w.avgScore)).color : '#5b6273',
+      color: w.avgScore ? levelInfo(levelForScore(w.avgScore)).color : '#9aa0a6',
       recovery: !!this.weeks()[i]?.recovery,
     }));
   });

@@ -7,22 +7,22 @@ import { SessionPoint, formatDuration } from '@gruppetto/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="legend">
-      <span><i style="background:#ff7a1a"></i>Puissance</span>
-      <span><i style="background:#5b6273"></i>Consigne</span>
+      <span><i style="background: var(--chart-power)"></i>Puissance</span>
+      <span><i style="background: var(--chart-target)"></i>Consigne</span>
       @if (hasHr()) {
-        <span><i style="background:#ef4444"></i>Fréquence cardiaque</span>
+        <span><i style="background: var(--chart-hr)"></i>Fréquence cardiaque</span>
       }
       <span class="spacer"></span>
       <span class="muted num">max {{ maxPower() }} W</span>
     </div>
     <svg viewBox="0 0 1000 240" preserveAspectRatio="none">
       @for (g of grid(); track g.y) {
-        <line x1="0" x2="1000" [attr.y1]="g.y" [attr.y2]="g.y" stroke="#262a35" stroke-width="1" />
+        <line x1="0" x2="1000" [attr.y1]="g.y" [attr.y2]="g.y" style="stroke: var(--line)" stroke-width="1" />
       }
-      <polyline [attr.points]="target()" fill="none" stroke="#5b6273" stroke-width="3" vector-effect="non-scaling-stroke" />
-      <polyline [attr.points]="power()" fill="none" stroke="#ff7a1a" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+      <polyline [attr.points]="target()" fill="none" style="stroke: var(--chart-target)" stroke-width="3" vector-effect="non-scaling-stroke" />
+      <polyline [attr.points]="power()" fill="none" style="stroke: var(--chart-power)" stroke-width="2.5" vector-effect="non-scaling-stroke" />
       @if (hasHr()) {
-        <polyline [attr.points]="hr()" fill="none" stroke="#ef4444" stroke-width="2" vector-effect="non-scaling-stroke" />
+        <polyline [attr.points]="hr()" fill="none" style="stroke: var(--chart-hr)" stroke-width="2" vector-effect="non-scaling-stroke" />
       }
     </svg>
     <div class="axis muted num">
@@ -37,8 +37,9 @@ import { SessionPoint, formatDuration } from '@gruppetto/core';
       width: 100%;
       height: 240px;
       display: block;
-      background: #12151b;
-      border-radius: 10px;
+      background: var(--chart-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
     }
     .legend {
       display: flex;
@@ -51,7 +52,7 @@ import { SessionPoint, formatDuration } from '@gruppetto/core';
       display: inline-block;
       width: 14px;
       height: 4px;
-      border-radius: 2px;
+      border-radius: var(--radius);
       margin-right: 6px;
       vertical-align: middle;
     }

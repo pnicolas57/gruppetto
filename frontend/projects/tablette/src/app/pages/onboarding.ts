@@ -120,7 +120,7 @@ import { SensorsPage } from './sensors';
     .step {
       flex: 1;
       height: 6px;
-      border-radius: 3px;
+      border-radius: var(--radius);
       background: var(--panel-2);
     }
     .step.on {

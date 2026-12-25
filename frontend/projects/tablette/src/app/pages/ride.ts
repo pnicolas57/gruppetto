@@ -29,7 +29,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
           <div class="panel seg">
             <div class="seg-label">{{ player.segment()?.label }}</div>
             @if (!player.isFreeRide()) {
-              <div class="seg-time num">{{ fmt(player.segRemaining()) }}</div>
+              <div class="seg-time fig">{{ fmt(player.segRemaining()) }}</div>
             }
             @if (nextLabel(); as n) {
               <div class="next muted">Ensuite : {{ n }}</div>
@@ -37,7 +37,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
           </div>
           <div class="panel total">
             <div class="muted">{{ w.name }}</div>
-            <div class="total-time num">{{ fmt(player.elapsed()) }}</div>
+            <div class="total-time fig">{{ fmt(player.elapsed()) }}</div>
             @if (!player.isFreeRide() && w.testType !== 'rampe') {
               <div class="muted num">reste {{ fmt(remaining()) }}</div>
             }
@@ -45,24 +45,23 @@ import { WorkoutProfile } from '../shared/workout-profile';
         </section>
 
         <section class="metrics">
-          <div class="panel power" [style.border-color]="zoneColor()">
+          <div class="sign power" [style.--sign-cap]="zoneColor()">
             <div class="label">Puissance</div>
-            <div class="big num" [class.off]="offTarget()">{{ sensors.power3s() ?? '—' }}</div>
-            <div class="unit">W</div>
+            <div class="value"><span class="big fig" [class.off]="offTarget()">{{ sensors.power3s() ?? '—' }}</span><span class="u">W</span></div>
           </div>
           <div class="panel">
             <div class="label">{{ freeSegment() ? 'Effort libre' : 'Consigne' }}</div>
             @if (freeSegment()) {
-              <div class="mid">à fond</div>
+              <div class="mid fig">à fond</div>
               <div class="unit">dose avec les vitesses</div>
             } @else {
-              <div class="mid num">{{ player.target() ?? '—' }}</div>
+              <div class="mid fig">{{ player.target() ?? '—' }}</div>
               <div class="unit">W</div>
             }
           </div>
           <div class="panel">
             <div class="label">Cadence</div>
-            <div class="mid num">{{ sensors.cadence() ?? '—' }}</div>
+            <div class="mid fig">{{ sensors.cadence() ?? '—' }}</div>
             <div class="unit">
               rpm
               @if (player.segment()?.cadence; as c) {
@@ -72,7 +71,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
           </div>
           <div class="panel">
             <div class="label">Cardio</div>
-            <div class="mid num">{{ sensors.heartRate() ?? '—' }}</div>
+            <div class="mid fig">{{ sensors.heartRate() ?? '—' }}</div>
             <div class="unit">bpm</div>
           </div>
         </section>
@@ -132,17 +131,17 @@ import { WorkoutProfile } from '../shared/workout-profile';
       gap: 14px;
     }
     .alert {
-      border-radius: 12px;
+      border-radius: var(--radius);
       padding: 12px 18px;
       font-size: 22px;
       font-weight: 600;
       text-align: center;
-      background: #2a2412;
-      color: #f6e3a1;
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .alert.danger {
-      background: #5a1414;
-      color: #fff;
+      background: var(--danger);
+      color: var(--danger-ink);
     }
     .alert.go {
       background: var(--accent);
@@ -158,9 +157,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       font-weight: 600;
     }
     .seg-time {
-      font-size: 88px;
-      font-weight: 700;
-      line-height: 1;
+      font-size: 96px;
       margin-top: 4px;
     }
     .next {
@@ -171,8 +168,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       text-align: right;
     }
     .total-time {
-      font-size: 56px;
-      font-weight: 600;
+      font-size: 64px;
     }
     .metrics {
       flex: 1;
@@ -181,29 +177,59 @@ import { WorkoutProfile } from '../shared/workout-profile';
       gap: 14px;
       min-height: 0;
     }
-    .metrics .panel {
+    .metrics > * {
       display: flex;
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      border: 4px solid transparent;
+      padding: 10px;
+    }
+    .value {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+    .u {
+      font-size: 30px;
+      font-weight: 800;
+    }
+    .power .label {
+      color: var(--sign-muted);
+    }
+    :host-context([data-theme='carnet']) .top .panel {
+      border: 0;
+      border-bottom: 3px solid var(--text);
+      padding: 4px 0 10px;
+    }
+    :host-context([data-theme='carnet']) .metrics {
+      gap: 0;
+    }
+    :host-context([data-theme='carnet']) .metrics > * {
+      border: 0;
+      border-left: 1px solid var(--text);
+      align-items: flex-start;
+      padding: 4px 18px;
+    }
+    :host-context([data-theme='carnet']) .metrics > :first-child {
+      border-left: 0;
+      padding-left: 0;
+    }
+    :host-context([data-theme='carnet']) .controls {
+      border-top: 3px solid var(--text);
+      padding-top: 10px;
     }
     .label {
       color: var(--muted);
       font-size: 22px;
     }
     .big {
-      font-size: 150px;
-      font-weight: 800;
-      line-height: 1;
+      font-size: 170px;
     }
     .big.off {
-      color: var(--warn);
+      color: #a35f00;
     }
     .mid {
-      font-size: 84px;
-      font-weight: 700;
-      line-height: 1.05;
+      font-size: 92px;
     }
     .unit {
       color: var(--muted);
@@ -212,13 +238,13 @@ import { WorkoutProfile } from '../shared/workout-profile';
     .cad-target {
       margin-left: 8px;
       padding: 2px 10px;
-      border-radius: 999px;
-      background: #3a2a12;
-      color: #f6c27a;
+      border-radius: var(--radius-pill);
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .cad-target.ok {
-      background: #13301f;
-      color: #bdf5cf;
+      background: var(--okbox-bg);
+      color: var(--okbox-ink);
     }
     .controls {
       display: flex;
@@ -288,7 +314,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       .metrics .power {
         grid-column: 1 / -1;
       }
-      .metrics .panel {
+      .metrics > * {
         padding: 10px 6px;
       }
       .label {
@@ -296,6 +322,9 @@ import { WorkoutProfile } from '../shared/workout-profile';
       }
       .big {
         font-size: 120px;
+      }
+      .u {
+        font-size: 18px;
       }
       .mid {
         font-size: 46px;
@@ -361,7 +390,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       .metrics {
         gap: 8px;
       }
-      .metrics .panel {
+      .metrics > * {
         padding: 6px;
         border-width: 3px;
       }
@@ -371,6 +400,9 @@ import { WorkoutProfile } from '../shared/workout-profile';
       }
       .big {
         font-size: 76px;
+      }
+      .u {
+        font-size: 18px;
       }
       .mid {
         font-size: 42px;

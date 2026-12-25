@@ -96,20 +96,20 @@ const STATE_LABEL: Record<LinkState, string> = {
     .state {
       font-size: 16px;
       padding: 6px 12px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       background: var(--panel-2);
     }
     .state.connecte {
-      background: #13301f;
-      color: #bdf5cf;
+      background: var(--okbox-bg);
+      color: var(--okbox-ink);
     }
     .state.deconnecte {
-      background: #3a1717;
-      color: #ffcaca;
+      background: var(--err-bg);
+      color: var(--err-ink);
     }
     .state.connexion {
-      background: #2a2412;
-      color: #f6e3a1;
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .dev {
       font-size: 22px;

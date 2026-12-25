@@ -14,7 +14,7 @@ import { SensorPills } from '../shared/sensor-pills';
   template: `
     <div class="page">
       <header class="row">
-        <div class="brand">gruppetto</div>
+        <div class="brand">Gruppetto</div>
         <span class="spacer"></span>
         <app-sensor-pills />
         <a class="btn small ghost" routerLink="/reglages">
@@ -39,7 +39,7 @@ import { SensorPills } from '../shared/sensor-pills';
       <div class="layout">
         <section class="panel ftp">
           <div class="muted">Ma FTP</div>
-          <div class="ftp-value num">{{ data.ftp() }} <small>W</small></div>
+          <div class="ftp-value"><span class="fig">{{ data.ftp() }}</span> <small>W</small></div>
           @if (wkg(); as v) {
             <div class="muted num">{{ v }} W/kg</div>
           }
@@ -61,11 +61,11 @@ import { SensorPills } from '../shared/sensor-pills';
 
         <nav class="actions">
           @if (next(); as n) {
-            <div class="tile next-card">
+            <div class="tile next-card sign">
               <a class="next-link" [routerLink]="['/programme', n.programId]">
-                <span class="t-sub">{{ n.programName }} · semaine {{ n.week }} · séance {{ n.slot }}</span>
+                <span class="t-sub">{{ n.programName }}, semaine {{ n.week }}, séance {{ n.slot }}</span>
                 <span class="t-title">{{ n.name }}</span>
-                <span class="t-sub num">{{ n.minutes }} min · {{ n.done }}/{{ n.total }} séances faites</span>
+                <span class="t-sub num">{{ n.minutes }} minutes, {{ n.done }} séances faites sur {{ n.total }}</span>
               </a>
               <button class="btn go" (click)="startNext()">Démarrer</button>
             </div>
@@ -108,15 +108,16 @@ import { SensorPills } from '../shared/sensor-pills';
       margin-bottom: 18px;
     }
     .brand {
-      font-size: 34px;
-      font-weight: 800;
-      letter-spacing: -1px;
-      color: var(--accent);
+      font-family: var(--font-num);
+      font-stretch: var(--head-stretch);
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--text);
     }
     .badge {
       background: var(--accent);
       color: var(--accent-ink);
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       padding: 0 8px;
       font-size: 14px;
     }
@@ -131,14 +132,14 @@ import { SensorPills } from '../shared/sensor-pills';
       gap: 20px;
     }
     .ftp-value {
-      font-size: 84px;
-      font-weight: 700;
-      line-height: 1;
       margin: 6px 0;
+    }
+    .ftp-value .fig {
+      font-size: 120px;
     }
     .ftp-value small {
       font-size: 32px;
-      color: var(--muted);
+      font-weight: 800;
     }
     .hint {
       font-size: 15px;
@@ -161,7 +162,7 @@ import { SensorPills } from '../shared/sensor-pills';
       display: inline-block;
       width: 12px;
       height: 12px;
-      border-radius: 3px;
+      border-radius: var(--radius);
       margin-right: 8px;
     }
     .actions {
@@ -171,8 +172,8 @@ import { SensorPills } from '../shared/sensor-pills';
     }
     .tile {
       background: var(--panel);
-      border-radius: var(--radius);
-      padding: 28px;
+      border-top: var(--tile-top);
+      padding: 24px 26px;
       text-decoration: none;
       color: var(--text);
       display: flex;
@@ -182,7 +183,28 @@ import { SensorPills } from '../shared/sensor-pills';
       min-height: 150px;
     }
     .tile:active {
-      filter: brightness(1.2);
+      filter: brightness(1.15);
+    }
+    :host-context([data-theme='carnet']) .tile {
+      background: transparent;
+      border-bottom: 1px solid var(--line);
+      padding: 18px 0;
+    }
+    :host-context([data-theme='carnet']) .tile:active {
+      filter: none;
+      background: var(--panel-2);
+    }
+    :host-context([data-theme='carnet']) .ftp {
+      border: 0;
+      border-right: 1px solid var(--text);
+      padding: 0 24px 0 0;
+    }
+    @media (max-width: 700px) {
+      :host-context([data-theme='carnet']) .ftp {
+        border-right: 0;
+        border-top: 3px solid var(--text);
+        padding: 14px 0 0;
+      }
     }
     .tile.wide {
       grid-column: 1 / -1;
@@ -194,34 +216,53 @@ import { SensorPills } from '../shared/sensor-pills';
       flex-direction: row;
       align-items: center;
       gap: 16px;
-      border: 2px solid var(--accent);
+      border-top: 14px solid var(--danger);
+      background: var(--sign);
+      color: var(--sign-ink);
+    }
+    :host-context([data-theme='carnet']) .next-card {
+      border-top: 3px solid var(--text);
+      border-bottom: 3px solid var(--text);
+      background: transparent;
+      padding: 18px 0;
+    }
+    .next-card .t-title {
+      font-size: 48px;
     }
     .next-link {
       flex: 1;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      color: var(--text);
+      color: inherit;
       text-decoration: none;
     }
     .next-card .go {
-      background: var(--accent);
-      color: var(--accent-ink);
+      background: var(--sign-ink);
+      color: var(--sign);
+      border-color: var(--sign-ink);
       min-width: 160px;
       min-height: 70px;
       font-size: 22px;
     }
-    .tile.primary {
+    :host-context([data-theme='carnet']) .next-card .go {
       background: var(--accent);
+      border-color: var(--accent);
       color: var(--accent-ink);
     }
     .t-title {
-      font-size: 34px;
-      font-weight: 700;
+      font-family: var(--font-num);
+      font-stretch: var(--head-stretch);
+      font-size: 38px;
+      font-weight: var(--head-weight);
+      line-height: 1;
     }
     .t-sub {
       font-size: 18px;
-      opacity: 0.8;
+      color: var(--muted);
+    }
+    .next-card .t-sub {
+      color: var(--sign-muted);
     }
     @media (max-width: 700px) {
       header {

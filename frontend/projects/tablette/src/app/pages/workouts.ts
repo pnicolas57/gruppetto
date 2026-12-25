@@ -136,7 +136,7 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
               @if (c.rating; as r) {
                 <div class="row meta">
                   <span class="badge" [style.background]="info(r).color + '26'" [style.color]="info(r).color">
-                    {{ info(r).name }} · {{ r.score }}
+                    {{ info(r).name }} ({{ r.score }})
                   </span>
                   @if (c.workout.origin === 'perso') {
                     <span class="perso">Perso</span>
@@ -201,7 +201,7 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
       color: var(--text);
       font: inherit;
       font-size: 16px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       min-height: 44px;
       padding: 0 16px;
       display: inline-flex;
@@ -261,9 +261,9 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
       font-size: 14px;
       font-weight: 600;
       padding: 3px 10px;
-      border-radius: 999px;
-      background: #3a2a12;
-      color: #ffb066;
+      border-radius: var(--radius-pill);
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .card p {
       margin: 8px 0 14px;
@@ -282,7 +282,7 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
       font-size: 15px;
       font-weight: 600;
       padding: 4px 12px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       white-space: nowrap;
     }
     .type {

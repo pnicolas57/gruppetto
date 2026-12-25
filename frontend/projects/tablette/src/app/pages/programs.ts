@@ -47,7 +47,7 @@ interface Card {
               <div class="row meta">
                 <app-level-badge [level]="c.stats.level" [from]="c.stats.levelFrom" [to]="c.stats.levelTo" />
                 <span class="muted num">
-                  {{ c.stats.weeks }} sem. · {{ perWeek(c) }} séances/sem. · ~{{ hours(c.stats.avgWeeklyMinutes) }}/sem.
+                  {{ c.stats.weeks }} semaines, {{ perWeek(c) }} séances par semaine, environ {{ hours(c.stats.avgWeeklyMinutes) }} par semaine
                 </span>
               </div>
               @if (c.program.description) {
@@ -129,20 +129,20 @@ interface Card {
       font-size: 14px;
       font-weight: 600;
       padding: 3px 10px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
     }
     .current {
       background: var(--accent);
       color: var(--accent-ink);
     }
     .perso {
-      background: #3a2a12;
-      color: #ffb066;
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .progress {
       height: 10px;
       background: var(--panel-2);
-      border-radius: 5px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
     .progress i {

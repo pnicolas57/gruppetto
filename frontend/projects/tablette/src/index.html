@@ -5,8 +5,13 @@
     <title>Gruppetto</title>
     <base href="./" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#0e1014" />
+    <meta name="theme-color" content="#34383c" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      try {
+        if (localStorage.getItem('gruppetto-theme') === 'carnet') document.documentElement.dataset.theme = 'carnet';
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <app-root></app-root>

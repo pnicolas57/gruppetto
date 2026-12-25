@@ -18,8 +18,8 @@ interface Bar {
         <polygon [attr.points]="b.points" [attr.fill]="b.color" />
       }
       @if (cursor() !== null) {
-        <rect [attr.x]="0" y="0" [attr.width]="cursor()" [attr.height]="height()" fill="rgba(14,16,20,0.55)" />
-        <rect [attr.x]="cursor()! - 2" y="0" width="4" [attr.height]="height()" fill="#fff" />
+        <rect [attr.x]="0" y="0" [attr.width]="cursor()" [attr.height]="height()" style="fill: var(--done-overlay)" />
+        <rect [attr.x]="cursor()! - 2" y="0" width="4" [attr.height]="height()" style="fill: var(--cursor)" />
       }
     </svg>
   `,
@@ -30,8 +30,9 @@ interface Bar {
     svg {
       width: 100%;
       display: block;
-      border-radius: 10px;
-      background: #12151b;
+      border-radius: var(--radius);
+      background: var(--chart-bg);
+      border: 1px solid var(--panel-border);
     }
   `,
 })
@@ -76,7 +77,7 @@ export class WorkoutProfile {
         x,
         w,
         points: `${x},${h} ${x},${ya} ${x + w},${yb} ${x + w},${h}`,
-        color: s.mode === 'free' ? '#e2e8f0' : zoneFor((a + b) / 2, ftp).color,
+        color: s.mode === 'free' ? '#9aa0a6' : zoneFor((a + b) / 2, ftp).color,
       };
       x += w;
       return bar;

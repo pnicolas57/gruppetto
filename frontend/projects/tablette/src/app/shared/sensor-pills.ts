@@ -34,7 +34,7 @@ import { LinkState, SensorsService } from '../services/sensors.service';
       align-items: center;
       gap: 8px;
       padding: 8px 14px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       background: var(--panel-2);
       color: var(--text);
       font-size: 16px;
@@ -43,7 +43,7 @@ import { LinkState, SensorsService } from '../services/sensors.service';
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: #5b6273;
+      background: var(--muted);
     }
     .connecte .dot {
       background: var(--ok);

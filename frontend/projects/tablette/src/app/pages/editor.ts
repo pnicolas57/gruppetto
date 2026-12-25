@@ -66,7 +66,7 @@ const clampPct = (p: number) =>
               <span class="num"><b>{{ fmt(total()) }}</b></span>
               @if (w.rating; as r) {
                 <span class="badge" [style.background]="level().color + '26'" [style.color]="level().color">
-                  {{ level().name }} · {{ r.score }}
+                  {{ level().name }} ({{ r.score }})
                 </span>
                 <span class="muted small">note calculée par l'appli</span>
               }
@@ -103,7 +103,7 @@ const clampPct = (p: number) =>
           @for (b of d.blocks; track $index; let i = $index) {
             <div class="panel block">
               <div class="row bhead">
-                <b>{{ i + 1 }} · {{ blockName(b) }}</b>
+                <b>{{ i + 1 }}. {{ blockName(b) }}</b>
                 <span class="muted num">{{ fmt(blockDur(b)) }}</span>
                 <span class="spacer"></span>
                 <button type="button" class="icon" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Monter le bloc">↑</button>
@@ -118,7 +118,7 @@ const clampPct = (p: number) =>
                   <div class="fields">
                     <app-stepper label="Durée" [text]="fmt(b.durationSec)"
                       (dec)="setDur(i, 'durationSec', -1)" (inc)="setDur(i, 'durationSec', 1)" />
-                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.pct) + ' · ' + watts(b.pct)"
+                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.pct) + ' (' + watts(b.pct) + ')'"
                       (dec)="setPct(i, 'pct', -1)" (inc)="setPct(i, 'pct', 1)" />
                     <app-stepper label="Cadence" [text]="cad(b.cadence)"
                       (dec)="setCad(i, null, -1)" (inc)="setCad(i, null, 1)" />
@@ -143,7 +143,7 @@ const clampPct = (p: number) =>
                   <div class="fields">
                     <app-stepper label="Durée" [text]="fmt(b.work.durationSec)"
                       (dec)="setPartDur(i, 'work', -1)" (inc)="setPartDur(i, 'work', 1)" />
-                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.work.pct) + ' · ' + watts(b.work.pct)"
+                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.work.pct) + ' (' + watts(b.work.pct) + ')'"
                       (dec)="setPartPct(i, 'work', -1)" (inc)="setPartPct(i, 'work', 1)" />
                     <app-stepper label="Cadence" [text]="cad(b.work.cadence)"
                       (dec)="setCad(i, 'work', -1)" (inc)="setCad(i, 'work', 1)" />
@@ -152,7 +152,7 @@ const clampPct = (p: number) =>
                   <div class="fields">
                     <app-stepper label="Durée" [text]="fmt(b.rest.durationSec)"
                       (dec)="setPartDur(i, 'rest', -1)" (inc)="setPartDur(i, 'rest', 1)" />
-                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.rest.pct) + ' · ' + watts(b.rest.pct)"
+                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.rest.pct) + ' (' + watts(b.rest.pct) + ')'"
                       (dec)="setPartPct(i, 'rest', -1)" (inc)="setPartPct(i, 'rest', 1)" />
                     <label class="check">
                       <input type="checkbox" [checked]="b.restAfterLast" (change)="toggleRestAfterLast(i)" />
@@ -205,7 +205,7 @@ const clampPct = (p: number) =>
       position: sticky;
       top: 0;
       z-index: 2;
-      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 0 var(--bg);
       display: grid;
       gap: 10px;
     }
@@ -217,7 +217,7 @@ const clampPct = (p: number) =>
       font-size: 15px;
       font-weight: 600;
       padding: 4px 12px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       white-space: nowrap;
     }
     .small {
@@ -235,7 +235,7 @@ const clampPct = (p: number) =>
       color: var(--text);
       font: inherit;
       font-size: 16px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       min-height: 42px;
       padding: 0 14px;
       cursor: pointer;
@@ -265,14 +265,14 @@ const clampPct = (p: number) =>
       font-size: 20px;
       width: 46px;
       height: 46px;
-      border-radius: 10px;
+      border-radius: var(--radius);
       cursor: pointer;
     }
     .icon:disabled {
       opacity: 0.3;
     }
     .icon.danger {
-      color: #ffb4b4;
+      color: var(--err-ink);
     }
     .fields {
       display: grid;

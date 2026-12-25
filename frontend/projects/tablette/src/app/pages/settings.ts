@@ -55,6 +55,22 @@ const SOURCE_LABEL: Record<string, string> = {
         </section>
 
         <section class="panel grid">
+          <h2>Apparence</h2>
+          <div class="themes">
+            <button class="theme t-borne" [class.on]="data.theme() === 'borne'" (click)="data.setTheme('borne')" [attr.aria-pressed]="data.theme() === 'borne'">
+              <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <b>Borne</b>
+              <span class="muted">Sombre, comme l'asphalte et les panneaux de col. Plus doux pour les yeux dans une pièce peu éclairée.</span>
+            </button>
+            <button class="theme t-carnet" [class.on]="data.theme() === 'carnet'" (click)="data.setTheme('carnet')" [attr.aria-pressed]="data.theme() === 'carnet'">
+              <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
+              <b>Road book</b>
+              <span class="muted">Clair, papier et encre. Le plus contrasté, idéal dans une pièce lumineuse.</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel grid">
           <h2>Capteurs</h2>
           <a class="btn" routerLink="/capteurs">Gérer le home trainer et la ceinture cardio</a>
         </section>
@@ -162,7 +178,63 @@ const SOURCE_LABEL: Record<string, string> = {
       align-items: start;
     }
     h2 {
-      font-size: 22px;
+      font-size: 26px;
+    }
+    .themes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .theme {
+      appearance: none;
+      font: inherit;
+      text-align: left;
+      display: grid;
+      gap: 8px;
+      align-content: start;
+      padding: 14px;
+      min-height: 44px;
+      background: transparent;
+      color: var(--text);
+      border: 2px solid var(--line);
+      cursor: pointer;
+    }
+    .theme.on {
+      border: 4px solid var(--highlight);
+      padding: 12px;
+    }
+    .theme b {
+      font-size: 20px;
+    }
+    .theme .muted {
+      font-size: 15px;
+      line-height: 1.35;
+    }
+    .swatch {
+      display: flex;
+      height: 34px;
+    }
+    .swatch i {
+      flex: 1;
+    }
+    .t-borne .swatch i:nth-child(1) {
+      background: #34383c;
+    }
+    .t-borne .swatch i:nth-child(2) {
+      background: #f4f4f1;
+    }
+    .t-borne .swatch i:nth-child(3) {
+      background: #c8302c;
+    }
+    .t-carnet .swatch i:nth-child(1) {
+      background: #fafaf7;
+      border: 1px solid #1b2430;
+    }
+    .t-carnet .swatch i:nth-child(2) {
+      background: #1b2430;
+    }
+    .t-carnet .swatch i:nth-child(3) {
+      background: #c62828;
     }
     .small {
       font-size: 16px;
@@ -188,7 +260,7 @@ const SOURCE_LABEL: Record<string, string> = {
     .progress {
       height: 14px;
       background: var(--panel-2);
-      border-radius: 7px;
+      border-radius: var(--radius);
       overflow: hidden;
     }
     .progress i {

@@ -53,6 +53,8 @@ export interface SavedDevice {
  * Données de l'application : réglages, historique de FTP et séances.
  * Point d'entrée unique vers le stockage local.
  */
+export type AppTheme = 'borne' | 'carnet';
+
 @Injectable({ providedIn: 'root' })
 export class DataService {
   private storage: StorageBackend = createStorage();
@@ -65,6 +67,8 @@ export class DataService {
   readonly freeRideWatts = signal(80);
   /** Circuits : pentes ressenties (50 à 100 % de la pente réelle). */
   readonly feltPct = signal(100);
+  /** Apparence : « borne » (sombre, asphalte et panneaux de col) ou « carnet » (clair, road book). */
+  readonly theme = signal<AppTheme>('borne');
   /** Premier lancement guidé terminé. */
   readonly onboarded = signal(false);
   /** Contexte personnel ajouté à l'export pour Claude (objectifs, forme…). */
@@ -110,6 +114,7 @@ export class DataService {
     this.heartRate.set(s['heartRate'] ? JSON.parse(s['heartRate']) : null);
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
     if (s['feltPct']) this.feltPct.set(Math.min(100, Math.max(50, Number(s['feltPct']) || 100)));
+    this.applyTheme(s['theme'] === 'carnet' ? 'carnet' : 'borne');
     this.claudeContext.set(s['claudeContext'] ?? '');
     try {
       this.workoutFilters.set({ ...DEFAULT_WORKOUT_FILTERS, ...JSON.parse(s['workoutFilters'] ?? '{}') });
@@ -302,6 +307,22 @@ export class DataService {
   }
 
   /** Calcule le résumé et le résultat de test d'une séance à partir de ses points. */
+  async setTheme(theme: AppTheme): Promise<void> {
+    this.applyTheme(theme);
+    await this.storage.setSetting('theme', theme);
+  }
+
+  private applyTheme(theme: AppTheme): void {
+    this.theme.set(theme);
+    document.documentElement.dataset['theme'] = theme;
+    // Copie synchrone, relue par index.html au démarrage pour éviter un flash de l'autre thème.
+    try {
+      localStorage.setItem('gruppetto-theme', theme);
+    } catch {
+      /* stockage indisponible : le thème sera appliqué après le chargement des réglages */
+    }
+  }
+
   async setFeltPct(pct: number): Promise<void> {
     const v = Math.min(100, Math.max(50, Math.round(pct / 10) * 10));
     this.feltPct.set(v);

@@ -34,7 +34,7 @@ import { WeekBars } from '../shared/week-bars';
             @if (stats().sessions) {
               <app-level-badge [level]="stats().level" [from]="stats().levelFrom" [to]="stats().levelTo" />
             }
-            <span class="num">{{ d.weeks.length }} sem. · {{ stats().sessions }} séances · ~{{ hours(stats().avgWeeklyMinutes) }}/sem.</span>
+            <span class="num">{{ d.weeks.length }} sem., {{ stats().sessions }} séances, environ {{ hours(stats().avgWeeklyMinutes) }} par semaine</span>
           </div>
         </section>
 
@@ -172,7 +172,7 @@ import { WeekBars } from '../shared/week-bars';
       z-index: 2;
       display: grid;
       gap: 10px;
-      box-shadow: 0 8px 16px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 6px 0 var(--bg);
     }
     .summary {
       gap: 12px;
@@ -211,21 +211,21 @@ import { WeekBars } from '../shared/week-bars';
       font-size: 19px;
       width: 44px;
       height: 44px;
-      border-radius: 10px;
+      border-radius: var(--radius);
       cursor: pointer;
     }
     .icon:disabled {
       opacity: 0.3;
     }
     .icon.danger {
-      color: #ffb4b4;
+      color: var(--err-ink);
     }
     .slot {
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 8px 10px;
-      border-radius: 12px;
+      border-radius: var(--radius);
       background: var(--panel-2);
     }
     .slot .icon {
@@ -246,7 +246,7 @@ import { WeekBars } from '../shared/week-bars';
       font-weight: 600;
     }
     .missing {
-      color: #ffb4b4;
+      color: var(--err-ink);
     }
     .smeta {
       gap: 10px;
@@ -257,7 +257,7 @@ import { WeekBars } from '../shared/week-bars';
       gap: 10px;
       padding: 12px;
       border: 2px solid var(--accent);
-      border-radius: 12px;
+      border-radius: var(--radius);
     }
     .ptop {
       gap: 10px;
@@ -277,7 +277,7 @@ import { WeekBars } from '../shared/week-bars';
       color: var(--text);
       font: inherit;
       font-size: 15px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       min-height: 40px;
       padding: 0 12px;
       display: inline-flex;
@@ -306,7 +306,7 @@ import { WeekBars } from '../shared/week-bars';
       color: var(--text);
       font: inherit;
       text-align: left;
-      border-radius: 10px;
+      border-radius: var(--radius);
       padding: 10px 12px;
       display: flex;
       flex-wrap: wrap;
@@ -326,9 +326,9 @@ import { WeekBars } from '../shared/week-bars';
       font-size: 13px;
       font-weight: 600;
       padding: 2px 8px;
-      border-radius: 999px;
-      background: #3a2a12;
-      color: #ffb066;
+      border-radius: var(--radius-pill);
+      background: var(--note-bg);
+      color: var(--note-ink);
     }
     .actions {
       gap: 12px;

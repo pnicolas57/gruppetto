@@ -11,7 +11,7 @@ import { DifficultyLevel, levelInfo } from '@gruppetto/core';
       font-size: 15px;
       font-weight: 600;
       padding: 4px 12px;
-      border-radius: 999px;
+      border-radius: var(--radius-pill);
       white-space: nowrap;
     }
   `,
@@ -29,6 +29,6 @@ export class LevelBadge {
     const to = this.to();
     if (to && to !== from) return `${levelInfo(from).name} → ${levelInfo(to).name}`;
     const s = this.score();
-    return s === null ? this.info().name : `${this.info().name} · ${s}`;
+    return s === null ? this.info().name : `${this.info().name} (${s})`;
   });
 }
