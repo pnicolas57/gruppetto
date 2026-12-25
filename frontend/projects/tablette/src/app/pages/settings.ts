@@ -8,6 +8,7 @@ import { SensorsService } from '../services/sensors.service';
 import { App } from '@capacitor/app';
 import { DeviceService } from '../services/device.service';
 import { UpdateService } from '../services/update.service';
+import { THEMES } from '../services/data.service';
 import { TopBar } from '../shared/top-bar';
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -57,16 +58,17 @@ const SOURCE_LABEL: Record<string, string> = {
         <section class="panel grid">
           <h2>Apparence</h2>
           <div class="themes">
-            <button class="theme t-borne" [class.on]="data.theme() === 'borne'" (click)="data.setTheme('borne')" [attr.aria-pressed]="data.theme() === 'borne'">
-              <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
-              <b>Borne</b>
-              <span class="muted">Sombre, comme l'asphalte et les panneaux de col. Plus doux pour les yeux dans une pièce peu éclairée.</span>
-            </button>
-            <button class="theme t-carnet" [class.on]="data.theme() === 'carnet'" (click)="data.setTheme('carnet')" [attr.aria-pressed]="data.theme() === 'carnet'">
-              <span class="swatch" aria-hidden="true"><i></i><i></i><i></i></span>
-              <b>Road book</b>
-              <span class="muted">Clair, papier et encre. Le plus contrasté, idéal dans une pièce lumineuse.</span>
-            </button>
+            @for (t of themes; track t.id) {
+              <button class="theme" [class.on]="data.theme() === t.id" (click)="data.setTheme(t.id)" [attr.aria-pressed]="data.theme() === t.id">
+                <span class="swatch" aria-hidden="true">
+                  @for (c of t.swatches; track $index) {
+                    <i [style.background]="c" [style.border-radius]="t.corner"></i>
+                  }
+                </span>
+                <b>{{ t.label }}</b>
+                <span class="muted">{{ t.description }}</span>
+              </button>
+            }
           </div>
         </section>
 
@@ -182,7 +184,7 @@ const SOURCE_LABEL: Record<string, string> = {
     }
     .themes {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
     }
     .theme {
@@ -214,27 +216,12 @@ const SOURCE_LABEL: Record<string, string> = {
       display: flex;
       height: 34px;
     }
+    .swatch {
+      gap: 4px;
+    }
     .swatch i {
       flex: 1;
-    }
-    .t-borne .swatch i:nth-child(1) {
-      background: #34383c;
-    }
-    .t-borne .swatch i:nth-child(2) {
-      background: #f4f4f1;
-    }
-    .t-borne .swatch i:nth-child(3) {
-      background: #c8302c;
-    }
-    .t-carnet .swatch i:nth-child(1) {
-      background: #fafaf7;
-      border: 1px solid #1b2430;
-    }
-    .t-carnet .swatch i:nth-child(2) {
-      background: #1b2430;
-    }
-    .t-carnet .swatch i:nth-child(3) {
-      background: #c62828;
+      outline: 1px solid rgba(127, 127, 127, 0.5);
     }
     .small {
       font-size: 16px;
@@ -288,6 +275,7 @@ const SOURCE_LABEL: Record<string, string> = {
 })
 export class SettingsPage {
   readonly data = inject(DataService);
+  readonly themes = THEMES;
   readonly update = inject(UpdateService);
   private readonly device = inject(DeviceService);
   private readonly diagnostics = inject(DiagnosticsService);

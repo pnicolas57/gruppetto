@@ -3,6 +3,17 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — 4 nouveaux thèmes : Galet, Vélodrome, Dossard, Topo
+
+- Six apparences au choix dans Réglages → Apparence, avec des formes différentes :
+  - Galet : sombre, tout en rondeurs, pente dans un cadran de 0 à 16 % ;
+  - Vélodrome : bois de piste clair, grands panneaux ovales cernés des lignes bleue, noire et rouge ;
+  - Dossard : bleu marine, gros chiffres sur des dossards blancs à coins coupés et trous d'épingle ;
+  - Topo : couleurs de carte de randonnée, angles doux, courbes de niveau, profil aux teintes d'altitude ;
+  - Borne et Road book restent disponibles.
+- Profil des circuits dans le style de chaque thème ; bornes kilométriques pour Borne et Dossard.
+- Polices incluses dans l'appli (Rubik, Saira, Big Shoulders, Barlow, Fira Sans Condensed).
+
 ## 0.9 — nouvelle interface : thèmes « Borne » et « Road book »
 
 - Deux apparences au choix (Réglages → Apparence) :

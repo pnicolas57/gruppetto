@@ -36,6 +36,16 @@
               "@fontsource/sofia-sans/800.css",
               "@fontsource/sofia-sans-extra-condensed/800.css",
               "@fontsource/sofia-sans-extra-condensed/900.css",
+              "@fontsource-variable/rubik/wght.css",
+              "@fontsource-variable/saira/wdth.css",
+              "@fontsource-variable/big-shoulders-display/wght.css",
+              "@fontsource/barlow/400.css",
+              "@fontsource/barlow/600.css",
+              "@fontsource/barlow/700.css",
+              "@fontsource/fira-sans-condensed/400.css",
+              "@fontsource/fira-sans-condensed/600.css",
+              "@fontsource/fira-sans-condensed/800.css",
+              "@fontsource/fira-sans-condensed/900.css",
               "projects/tablette/src/styles.scss"
             ]
           },
@@ -49,8 +59,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
-                  "maximumError": "8kB"
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
                 }
               ],
               "outputHashing": "all"

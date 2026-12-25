@@ -135,7 +135,7 @@ import { SensorPills } from '../shared/sensor-pills';
       margin: 6px 0;
     }
     .ftp-value .fig {
-      font-size: 120px;
+      font-size: calc(120px * var(--fig-scale));
     }
     .ftp-value small {
       font-size: 32px;
@@ -172,7 +172,10 @@ import { SensorPills } from '../shared/sensor-pills';
     }
     .tile {
       background: var(--panel);
+      border: var(--tile-border);
       border-top: var(--tile-top);
+      border-radius: var(--radius);
+      clip-path: var(--clip);
       padding: 24px 26px;
       text-decoration: none;
       color: var(--text);

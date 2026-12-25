@@ -47,7 +47,13 @@ import { KmBornes } from '../shared/km-bornes';
         </section>
 
         <section class="metrics">
-          <div class="sign grade" [style.--sign-cap]="color()">
+          <div class="sign grade" [class.with-dial]="dial()" [style.--sign-cap]="color()">
+            @if (dial()) {
+              <svg class="dial" viewBox="0 0 330 330" aria-hidden="true">
+                <circle cx="165" cy="165" r="140" fill="none" style="stroke: var(--dial-track)" stroke-width="26" stroke-linecap="round" stroke-dasharray="660 880" transform="rotate(135 165 165)" />
+                <circle cx="165" cy="165" r="140" fill="none" style="stroke: var(--dial)" stroke-width="26" stroke-linecap="round" [attr.stroke-dasharray]="dialArc()" transform="rotate(135 165 165)" />
+              </svg>
+            }
             <div class="label">Pente</div>
             <div class="value"><span class="big fig">{{ gradeText() }}</span><span class="u">%</span></div>
             <div class="unit">
@@ -80,7 +86,7 @@ import { KmBornes } from '../shared/km-bornes';
         </section>
 
         <div class="profiles">
-          @if (carnet()) {
+          @if (!bornes()) {
             <app-elevation-profile
               [course]="c"
               [position]="player.distance()"
@@ -153,7 +159,7 @@ import { KmBornes } from '../shared/km-bornes';
       font-size: 20px;
     }
     .left {
-      font-size: 72px;
+      font-size: calc(72px * var(--fig-scale));
       line-height: 1;
     }
     .left small {
@@ -165,7 +171,7 @@ import { KmBornes } from '../shared/km-bornes';
       text-align: right;
     }
     .total-time {
-      font-size: 64px;
+      font-size: calc(64px * var(--fig-scale));
     }
     .gap {
       font-size: 22px;
@@ -200,6 +206,24 @@ import { KmBornes } from '../shared/km-bornes';
     }
     .grade .label {
       color: var(--sign-muted);
+    }
+    .grade {
+      position: relative;
+    }
+    .grade.with-dial {
+      border-top: 0;
+    }
+    .with-dial .big {
+      font-size: calc(112px * var(--fig-scale));
+    }
+    .dial {
+      position: absolute;
+      inset: 8px;
+      width: calc(100% - 16px);
+      height: calc(100% - 16px);
+    }
+    .grade > :not(.dial) {
+      position: relative;
     }
     .legend {
       display: flex;
@@ -236,10 +260,10 @@ import { KmBornes } from '../shared/km-bornes';
       font-size: 22px;
     }
     .big {
-      font-size: 150px;
+      font-size: calc(150px * var(--fig-scale));
     }
     .mid {
-      font-size: 80px;
+      font-size: calc(80px * var(--fig-scale));
     }
     .unit {
       color: var(--muted);
@@ -310,7 +334,7 @@ import { KmBornes } from '../shared/km-bornes';
         font-size: 14px;
       }
       .left {
-        font-size: 36px;
+        font-size: calc(36px * var(--fig-scale));
       }
       .left small {
         font-size: 15px;
@@ -319,7 +343,7 @@ import { KmBornes } from '../shared/km-bornes';
         font-size: 13px;
       }
       .total-time {
-        font-size: 28px;
+        font-size: calc(28px * var(--fig-scale));
       }
       .gap {
         font-size: 14px;
@@ -339,13 +363,13 @@ import { KmBornes } from '../shared/km-bornes';
         font-size: 14px;
       }
       .big {
-        font-size: 72px;
+        font-size: calc(72px * var(--fig-scale));
       }
       .u {
         font-size: 18px;
       }
       .metrics > :nth-child(2) .big {
-        font-size: 52px;
+        font-size: calc(52px * var(--fig-scale));
       }
       .metrics > :nth-child(2) .u {
         font-size: 14px;
@@ -361,7 +385,7 @@ import { KmBornes } from '../shared/km-bornes';
         display: none;
       }
       .mid {
-        font-size: 40px;
+        font-size: calc(40px * var(--fig-scale));
       }
       .chip {
         display: block;
@@ -404,7 +428,7 @@ import { KmBornes } from '../shared/km-bornes';
         padding: 6px 14px;
       }
       .left {
-        font-size: 32px;
+        font-size: calc(32px * var(--fig-scale));
       }
       .left small {
         font-size: 15px;
@@ -413,7 +437,7 @@ import { KmBornes } from '../shared/km-bornes';
         font-size: 13px;
       }
       .total-time {
-        font-size: 28px;
+        font-size: calc(28px * var(--fig-scale));
       }
       .gap {
         font-size: 14px;
@@ -430,7 +454,7 @@ import { KmBornes } from '../shared/km-bornes';
         font-size: 13px;
       }
       .big {
-        font-size: 60px;
+        font-size: calc(60px * var(--fig-scale));
       }
       .u {
         font-size: 16px;
@@ -439,7 +463,7 @@ import { KmBornes } from '../shared/km-bornes';
         display: none;
       }
       .mid {
-        font-size: 36px;
+        font-size: calc(36px * var(--fig-scale));
       }
       .chip {
         font-size: 11px;
@@ -464,7 +488,15 @@ import { KmBornes } from '../shared/km-bornes';
 export class CircuitRidePage implements OnInit {
   readonly player = inject(CoursePlayerService);
   private readonly data = inject(DataService);
-  readonly carnet = computed(() => this.data.theme() === 'carnet');
+  /** Bornes kilométriques pour les thèmes à panneaux (Borne, Dossard), profil zoomé sinon. */
+  readonly bornes = computed(() => ['borne', 'dossard'].includes(this.data.theme()));
+  /** Thème Galet : la pente s'affiche dans un cadran de 0 à 16 %. */
+  readonly dial = computed(() => this.data.theme() === 'galet');
+  readonly dialArc = computed(() => {
+    const share = Math.max(0, Math.min(1, this.player.grade() / 16));
+    // Arc de 270° : 660 unités de long sur un cercle de rayon 140 (circonférence 880).
+    return `${Math.round(660 * share)} 880`;
+  });
   readonly legend = GRADE_LEGEND;
   readonly sensors = inject(SensorsService);
   private readonly router = inject(Router);

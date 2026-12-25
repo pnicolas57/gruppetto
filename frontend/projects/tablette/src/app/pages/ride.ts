@@ -157,7 +157,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       font-weight: 600;
     }
     .seg-time {
-      font-size: 96px;
+      font-size: calc(96px * var(--fig-scale));
       margin-top: 4px;
     }
     .next {
@@ -168,7 +168,7 @@ import { WorkoutProfile } from '../shared/workout-profile';
       text-align: right;
     }
     .total-time {
-      font-size: 64px;
+      font-size: calc(64px * var(--fig-scale));
     }
     .metrics {
       flex: 1;
@@ -223,13 +223,13 @@ import { WorkoutProfile } from '../shared/workout-profile';
       font-size: 22px;
     }
     .big {
-      font-size: 170px;
+      font-size: calc(170px * var(--fig-scale));
     }
     .big.off {
-      color: #a35f00;
+      color: var(--off);
     }
     .mid {
-      font-size: 92px;
+      font-size: calc(92px * var(--fig-scale));
     }
     .unit {
       color: var(--muted);
@@ -296,13 +296,13 @@ import { WorkoutProfile } from '../shared/workout-profile';
         font-size: 19px;
       }
       .seg-time {
-        font-size: 60px;
+        font-size: calc(60px * var(--fig-scale));
       }
       .next {
         font-size: 15px;
       }
       .total-time {
-        font-size: 28px;
+        font-size: calc(28px * var(--fig-scale));
       }
       .total .muted {
         font-size: 13px;
@@ -321,13 +321,13 @@ import { WorkoutProfile } from '../shared/workout-profile';
         font-size: 15px;
       }
       .big {
-        font-size: 120px;
+        font-size: calc(120px * var(--fig-scale));
       }
       .u {
         font-size: 18px;
       }
       .mid {
-        font-size: 46px;
+        font-size: calc(46px * var(--fig-scale));
       }
       .unit {
         font-size: 14px;
@@ -378,14 +378,14 @@ import { WorkoutProfile } from '../shared/workout-profile';
         font-size: 18px;
       }
       .seg-time {
-        font-size: 44px;
+        font-size: calc(44px * var(--fig-scale));
       }
       .next {
         font-size: 14px;
         margin-top: 2px;
       }
       .total-time {
-        font-size: 30px;
+        font-size: calc(30px * var(--fig-scale));
       }
       .metrics {
         gap: 8px;
@@ -399,13 +399,13 @@ import { WorkoutProfile } from '../shared/workout-profile';
         font-size: 14px;
       }
       .big {
-        font-size: 76px;
+        font-size: calc(76px * var(--fig-scale));
       }
       .u {
         font-size: 18px;
       }
       .mid {
-        font-size: 42px;
+        font-size: calc(42px * var(--fig-scale));
       }
       .controls {
         gap: 8px;

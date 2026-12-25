@@ -29,7 +29,7 @@ interface Slice {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <svg [attr.viewBox]="'0 0 1000 ' + height()" preserveAspectRatio="none" [style.height.px]="height()" aria-hidden="true">
-      @if (carnet()) {
+      @if (mode() === 'hatch') {
         <defs>
           <pattern [attr.id]="hatchId" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="9" stroke="#1b2430" stroke-width="2.5" />
@@ -41,6 +41,29 @@ interface Slice {
         }
         @if (marker(); as m) {
           <line [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="height()" stroke="#c62828" stroke-width="4" vector-effect="non-scaling-stroke" />
+        }
+      } @else if (mode() === 'twotone') {
+        <polygon [attr.points]="outline().rest" style="fill: var(--prof-rest)" />
+        @if (outline().done) {
+          <polygon [attr.points]="outline().done" style="fill: var(--prof-done)" />
+        }
+        @if (marker(); as m) {
+          <line [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="height()" style="stroke: var(--prof-marker)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+        }
+      } @else if (mode() === 'hypso') {
+        <defs>
+          <clipPath [attr.id]="clipId">
+            <polygon [attr.points]="outline().all" />
+          </clipPath>
+        </defs>
+        <g [attr.clip-path]="clipFill">
+          @for (b of hypso(); track $index) {
+            <rect x="0" [attr.y]="b.y" width="1000" [attr.height]="b.h" [attr.fill]="b.color" />
+          }
+        </g>
+        <polyline [attr.points]="outline().line" fill="none" stroke="#2d2a26" stroke-width="2" vector-effect="non-scaling-stroke" />
+        @if (marker(); as m) {
+          <line [attr.x1]="m.x" [attr.x2]="m.x" y1="0" [attr.y2]="height()" stroke="#c0392b" stroke-width="4" vector-effect="non-scaling-stroke" />
         }
       } @else {
         @for (s of slices(); track $index) {
@@ -81,9 +104,28 @@ interface Slice {
 })
 export class ElevationProfile {
   private readonly data = inject(DataService);
-  readonly carnet = computed(() => this.data.theme() === 'carnet');
-  readonly hatchId = `hachures-${nextId++}`;
+  /** Style de profil selon le thème : couleurs de pente, hachures, deux tons ou teintes d'altitude. */
+  readonly mode = computed(() => {
+    const t = this.data.theme();
+    if (t === 'carnet') return 'hatch';
+    if (t === 'galet' || t === 'velodrome') return 'twotone';
+    if (t === 'topo') return 'hypso';
+    return 'ski';
+  });
+  private readonly uid = nextId++;
+  readonly hatchId = `hachures-${this.uid}`;
   readonly hatchFill = `url(#${this.hatchId})`;
+  readonly clipId = `relief-${this.uid}`;
+  readonly clipFill = `url(#${this.clipId})`;
+
+  /** Teintes d'altitude des cartes : quatre bandes du vert au brun. */
+  readonly hypso = computed(() => {
+    const h = this.height();
+    const colors = ['#b9d7a8', '#e3d59b', '#d2a878', '#b38459'];
+    const top = 10;
+    const band = (h - top) / 4;
+    return colors.map((color, i) => ({ color, y: h - (i + 1) * band - (i === 3 ? top : 0), h: band + (i === 3 ? top : 0) }));
+  });
 
   readonly course = input.required<Course>();
   /** Distance parcourue (m) ; null = pas de curseur. */
@@ -170,11 +212,13 @@ export class ElevationProfile {
     }
     const poly = (list: { x: number; y: number }[]) =>
       list.length < 2 ? '' : `${list[0].x},${h} ${list.map((p) => `${p.x},${p.y}`).join(' ')} ${list[list.length - 1].x},${h}`;
-    if (pos === null || pos <= from) return { done: '', rest: poly(pts) };
+    const all = poly(pts);
+    const line = pts.map((p) => `${p.x},${p.y}`).join(' ');
+    if (pos === null || pos <= from) return { done: '', rest: all, all, line };
     const mid = { x: this.x(Math.min(pos, to)), y: this.y(elevationAt(c, Math.min(pos, to))) };
     const done = [...pts.filter((p) => p.d < pos), mid];
     const rest = [mid, ...pts.filter((p) => p.d > pos)];
-    return { done: poly(done), rest: poly(rest) };
+    return { done: poly(done), rest: poly(rest), all, line };
   });
 
   readonly marker = computed(() => {

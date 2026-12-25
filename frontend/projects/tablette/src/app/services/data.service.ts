@@ -53,7 +53,30 @@ export interface SavedDevice {
  * Données de l'application : réglages, historique de FTP et séances.
  * Point d'entrée unique vers le stockage local.
  */
-export type AppTheme = 'borne' | 'carnet';
+export type AppTheme = 'borne' | 'carnet' | 'galet' | 'velodrome' | 'dossard' | 'topo';
+
+export interface ThemeInfo {
+  id: AppTheme;
+  label: string;
+  description: string;
+  /** Trois couleurs pour l'aperçu dans les réglages : fond, panneau, accent. */
+  swatches: [string, string, string];
+  /** Forme des coins, montrée dans l'aperçu. */
+  corner: string;
+}
+
+export const THEMES: readonly ThemeInfo[] = [
+  { id: 'borne', label: 'Borne', description: "Sombre, comme l'asphalte et les panneaux de col. Coins droits.", swatches: ['#34383c', '#f4f4f1', '#c8302c'], corner: '0' },
+  { id: 'carnet', label: 'Road book', description: 'Clair, papier, encre et filets. Le plus contrasté.', swatches: ['#fafaf7', '#1b2430', '#c62828'], corner: '0' },
+  { id: 'galet', label: 'Galet', description: 'Sombre et tout en rondeurs : cadran de pente, boutons arrondis.', swatches: ['#27343b', '#e7eef0', '#e76f51'], corner: '18px' },
+  { id: 'velodrome', label: 'Vélodrome', description: 'Clair, bois de piste et ovales cernés des lignes bleue, noire et rouge.', swatches: ['#ead7b7', '#2f5d50', '#cf2e2e'], corner: '999px' },
+  { id: 'dossard', label: 'Dossard', description: "Bleu marine, gros chiffres sur des dossards à coins coupés et trous d'épingle.", swatches: ['#1d3557', '#fbfbf8', '#e63946'], corner: '0' },
+  { id: 'topo', label: 'Topo', description: "Clair, couleurs de carte de randonnée, angles doux et teintes d'altitude.", swatches: ['#eef0e6', '#2f6e9e', '#c0392b'], corner: '8px' },
+];
+
+export function isTheme(v: unknown): v is AppTheme {
+  return THEMES.some((t) => t.id === v);
+}
 
 @Injectable({ providedIn: 'root' })
 export class DataService {
@@ -114,7 +137,7 @@ export class DataService {
     this.heartRate.set(s['heartRate'] ? JSON.parse(s['heartRate']) : null);
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
     if (s['feltPct']) this.feltPct.set(Math.min(100, Math.max(50, Number(s['feltPct']) || 100)));
-    this.applyTheme(s['theme'] === 'carnet' ? 'carnet' : 'borne');
+    this.applyTheme(isTheme(s['theme']) ? s['theme'] : 'borne');
     this.claudeContext.set(s['claudeContext'] ?? '');
     try {
       this.workoutFilters.set({ ...DEFAULT_WORKOUT_FILTERS, ...JSON.parse(s['workoutFilters'] ?? '{}') });

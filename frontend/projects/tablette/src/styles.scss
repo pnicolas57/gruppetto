@@ -38,7 +38,21 @@
   --chart-hr: #ff8a80;
   --tile-top: 10px solid #f4f4f1;
   --radius: 0px;
+  --radius-btn: 0px;
   --radius-pill: 0px;
+  --panel-border-width: 1px;
+  --cap-size: 14px;
+  --clip: none;
+  --tile-border: 0 solid transparent;
+  --bg-image: none;
+  --sign-shadow: none;
+  --prof-done: #f4f4f1;
+  --prof-rest: #8e9398;
+  --prof-marker: #c8302c;
+  --dial: #c8302c;
+  --dial-track: #c9ccc6;
+  --fig-scale: 1;
+  --off: #a35f00;
   --font-body: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --font-num: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   --num-stretch: 66%;
@@ -80,12 +94,215 @@
   --chart-hr: #c62828;
   --tile-top: 3px solid #1b2430;
   --radius: 0px;
+  --radius-btn: 0px;
   --radius-pill: 0px;
+  --cap-size: 3px;
   --font-body: 'Sofia Sans', system-ui, sans-serif;
   --font-num: 'Sofia Sans Extra Condensed', 'Sofia Sans', system-ui, sans-serif;
   --num-stretch: 100%;
   --head-stretch: 100%;
   --head-weight: 900;
+  color-scheme: light;
+}
+
+/* Galet : tout en rondeurs, ardoise et sable. */
+[data-theme='galet'] {
+  --bg: #27343b;
+  --panel: #3a4a52;
+  --panel-2: #46575f;
+  --panel-border: transparent;
+  --line: #5a6c74;
+  --text: #e7eef0;
+  --muted: #b9c7cc;
+  --accent: #e9c46a;
+  --accent-ink: #27343b;
+  --highlight: #e9c46a;
+  --sign: #e7eef0;
+  --sign-ink: #27343b;
+  --sign-muted: #4d5e66;
+  --ok: #8fd694;
+  --warn: #e9c46a;
+  --danger: #e76f51;
+  --danger-ink: #1c2529;
+  --note-bg: #5b4d2a;
+  --note-ink: #fbefcf;
+  --err-bg: #6b3327;
+  --err-ink: #ffe3dc;
+  --okbox-bg: #2f5440;
+  --okbox-ink: #dcf5e3;
+  --profile-bg: #33434b;
+  --done-overlay: rgba(39, 52, 59, 0.45);
+  --cursor: #e9c46a;
+  --chart-bg: #33434b;
+  --chart-power: #e7eef0;
+  --chart-target: #7d9099;
+  --chart-hr: #f4a28c;
+  --tile-top: 0 solid transparent;
+  --radius: 28px;
+  --radius-btn: 999px;
+  --radius-pill: 999px;
+  --cap-size: 10px;
+  --prof-done: #e7eef0;
+  --prof-rest: #4e626c;
+  --prof-marker: #e9c46a;
+  --dial: #e76f51;
+  --dial-track: #c9d5da;
+  --fig-scale: 0.74;
+  --font-body: 'Rubik Variable', system-ui, sans-serif;
+  --font-num: 'Rubik Variable', system-ui, sans-serif;
+  --num-stretch: 100%;
+  --head-stretch: 100%;
+  --head-weight: 800;
+  color-scheme: dark;
+}
+
+/* Vélodrome : ovales, bois clair, pelouse et lignes de piste. */
+[data-theme='velodrome'] {
+  --bg: #ead7b7;
+  --panel: #f3e6cf;
+  --panel-2: #dcc39c;
+  --panel-border: #2a1e14;
+  --panel-border-width: 3px;
+  --line: #b89b75;
+  --text: #2a1e14;
+  --muted: #5c4632;
+  --accent: #2f5d50;
+  --accent-ink: #f5ebdd;
+  --highlight: #cf2e2e;
+  --sign: #2f5d50;
+  --sign-ink: #f5ebdd;
+  --sign-muted: #cfe3d8;
+  --ok: #1f6b3a;
+  --warn: #8a5300;
+  --danger: #cf2e2e;
+  --danger-ink: #ffffff;
+  --note-bg: #f2dfa8;
+  --note-ink: #4a3500;
+  --err-bg: #f3c9c4;
+  --err-ink: #7a1414;
+  --okbox-bg: #cfe5d2;
+  --okbox-ink: #154a28;
+  --profile-bg: #dcc39c;
+  --done-overlay: rgba(42, 30, 20, 0.2);
+  --cursor: #cf2e2e;
+  --chart-bg: #f3e6cf;
+  --chart-power: #2a1e14;
+  --chart-target: #9c8466;
+  --chart-hr: #cf2e2e;
+  --tile-top: 0 solid transparent;
+  --tile-border: 3px solid #2a1e14;
+  --radius: 32px;
+  --radius-btn: 999px;
+  --radius-pill: 999px;
+  --cap-size: 0px;
+  --sign-shadow: inset 0 0 0 8px #2f6fb5, inset 0 0 0 16px #ead7b7, inset 0 0 0 19px #1a1a1a, inset 0 0 0 26px #ead7b7,
+    inset 0 0 0 29px #cf2e2e;
+  --prof-done: #2a1e14;
+  --prof-rest: #2f6fb5;
+  --prof-marker: #cf2e2e;
+  --dial: #cf2e2e;
+  --dial-track: #4c7a6c;
+  --off: #ffd166;
+  --font-body: 'Saira Variable', system-ui, sans-serif;
+  --font-num: 'Saira Variable', system-ui, sans-serif;
+  --num-stretch: 62%;
+  --head-stretch: 80%;
+  --head-weight: 800;
+  color-scheme: light;
+}
+
+/* Dossard : bleu marine, dossards blancs à coins coupés et trous d'épingle. */
+[data-theme='dossard'] {
+  --bg: #1d3557;
+  --panel: #2c4a72;
+  --panel-2: #3a5a85;
+  --panel-border: transparent;
+  --line: #5876a0;
+  --text: #fbfbf8;
+  --muted: #c9d3e0;
+  --accent: #fbfbf8;
+  --accent-ink: #1d3557;
+  --highlight: #ffd23f;
+  --sign: #fbfbf8;
+  --sign-ink: #1d3557;
+  --sign-muted: #4a5f7d;
+  --ok: #8fe3a8;
+  --warn: #ffd23f;
+  --danger: #e63946;
+  --danger-ink: #ffffff;
+  --note-bg: #5c5124;
+  --note-ink: #fff1bf;
+  --err-bg: #6d2430;
+  --err-ink: #ffe0e3;
+  --okbox-bg: #24533d;
+  --okbox-ink: #dbf7e4;
+  --profile-bg: #fbfbf8;
+  --done-overlay: rgba(29, 53, 87, 0.45);
+  --cursor: #1d3557;
+  --chart-bg: #24406a;
+  --chart-power: #fbfbf8;
+  --chart-target: #7f95b5;
+  --chart-hr: #ff8a93;
+  --tile-top: 10px solid #e63946;
+  --radius: 0px;
+  --radius-btn: 0px;
+  --radius-pill: 0px;
+  --cap-size: 14px;
+  --clip: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+  --font-body: 'Barlow', system-ui, sans-serif;
+  --font-num: 'Big Shoulders Display Variable', 'Barlow', system-ui, sans-serif;
+  --num-stretch: 100%;
+  --head-stretch: 100%;
+  --head-weight: 900;
+  color-scheme: dark;
+}
+
+/* Topo : carte de randonnée, angles doux, courbes de niveau et teintes d'altitude. */
+[data-theme='topo'] {
+  --bg: #eef0e6;
+  --panel: #ffffff;
+  --panel-2: #f4f1e8;
+  --panel-border: #8c6a43;
+  --panel-border-width: 1.5px;
+  --line: #d4c6ae;
+  --text: #2d2a26;
+  --muted: #5e574e;
+  --accent: #2f6e9e;
+  --accent-ink: #ffffff;
+  --highlight: #c0392b;
+  --sign: #2f6e9e;
+  --sign-ink: #ffffff;
+  --sign-muted: #d6e6f2;
+  --ok: #2e7d4f;
+  --warn: #8a5300;
+  --danger: #c0392b;
+  --danger-ink: #ffffff;
+  --note-bg: #f6ecc8;
+  --note-ink: #4a3500;
+  --err-bg: #f6d8d4;
+  --err-ink: #7a1a12;
+  --okbox-bg: #dceedf;
+  --okbox-ink: #154a28;
+  --profile-bg: #ffffff;
+  --done-overlay: rgba(45, 42, 38, 0.12);
+  --cursor: #c0392b;
+  --chart-bg: #ffffff;
+  --chart-power: #2d2a26;
+  --chart-target: #a89880;
+  --chart-hr: #c0392b;
+  --tile-top: 0 solid transparent;
+  --tile-border: 1.5px solid #8c6a43;
+  --radius: 14px;
+  --radius-btn: 10px;
+  --radius-pill: 999px;
+  --cap-size: 10px;
+  --off: #ffd166;
+  --bg-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='400' viewBox='0 0 640 400'%3E%3Cg fill='none' stroke='%23c9a77c' stroke-width='1.5' opacity='0.35'%3E%3Cpath d='M-10 60C100 30 180 90 280 60S450 20 650 55'/%3E%3Cpath d='M-10 95C110 65 190 125 290 95S460 55 650 90'/%3E%3Cpath d='M-10 310C90 280 210 350 320 320S500 280 650 320'/%3E%3Cpath d='M-10 345C100 315 220 385 330 355S510 315 650 355'/%3E%3C/g%3E%3C/svg%3E");
+  --font-body: 'Fira Sans Condensed', system-ui, sans-serif;
+  --font-num: 'Fira Sans Condensed', system-ui, sans-serif;
+  --num-stretch: 100%;
+  --head-stretch: 100%;
+  --head-weight: 800;
   color-scheme: light;
 }
 
@@ -98,7 +315,8 @@ html,
 body {
   margin: 0;
   height: 100%;
-  background: var(--bg);
+  background: var(--bg) var(--bg-image) repeat;
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-body);
   font-size: 18px;
@@ -141,8 +359,9 @@ h3 {
 
 .panel {
   background: var(--panel);
-  border: 1px solid var(--panel-border);
+  border: var(--panel-border-width) solid var(--panel-border);
   border-radius: var(--radius);
+  clip-path: var(--clip);
   padding: 20px;
 }
 
@@ -150,12 +369,30 @@ h3 {
 .sign {
   background: var(--sign);
   color: var(--sign-ink);
-  border: 1px solid var(--panel-border);
-  border-top: 14px solid var(--sign-cap, var(--danger));
+  border: var(--panel-border-width) solid var(--panel-border);
+  border-top: var(--cap-size) solid var(--sign-cap, var(--danger));
+  border-radius: var(--radius);
+  clip-path: var(--clip);
+  box-shadow: var(--sign-shadow);
 
   .muted {
     color: var(--sign-muted);
   }
+}
+
+/* Vélodrome : les grands panneaux sont des ovales de pelouse cernés des lignes de piste. */
+[data-theme='velodrome'] .sign {
+  border: 0;
+  border-radius: 999px;
+  padding: 34px 40px !important;
+}
+
+/* Dossard : quatre trous d'épingle aux coins des panneaux clairs. */
+[data-theme='dossard'] .sign {
+  background-image: radial-gradient(circle at 24px 34px, #1d3557 6px, #b8c2cf 7px, #b8c2cf 9px, transparent 10px),
+    radial-gradient(circle at calc(100% - 24px) 34px, #1d3557 6px, #b8c2cf 7px, #b8c2cf 9px, transparent 10px),
+    radial-gradient(circle at 24px calc(100% - 22px), #1d3557 6px, #b8c2cf 7px, #b8c2cf 9px, transparent 10px),
+    radial-gradient(circle at calc(100% - 24px) calc(100% - 22px), #1d3557 6px, #b8c2cf 7px, #b8c2cf 9px, transparent 10px);
 }
 
 [data-theme='carnet'] .sign {
@@ -165,7 +402,8 @@ h3 {
 .btn {
   appearance: none;
   border: 2px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-btn);
+  clip-path: var(--clip);
   min-height: 60px;
   padding: 0 24px;
   font: inherit;
@@ -242,6 +480,55 @@ h3 {
   &.danger:active {
     filter: brightness(0.9);
   }
+}
+
+[data-theme='velodrome'] .btn {
+  background: transparent;
+  border: 3px solid var(--text);
+
+  &.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  &.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+
+  &.ghost {
+    border-color: var(--line);
+  }
+}
+
+[data-theme='topo'] .btn {
+  background: #ffffff;
+  border: 1.5px solid var(--panel-border);
+
+  &.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  &.danger {
+    background: var(--danger);
+    border-color: var(--danger);
+  }
+
+  &.ghost {
+    background: transparent;
+    border-color: var(--line);
+  }
+}
+
+[data-theme='dossard'] .btn.primary {
+  background: var(--sign);
+  color: var(--sign-ink);
+}
+
+[data-theme='galet'] .panel,
+[data-theme='galet'] .sign {
+  padding: 22px 26px;
 }
 
 .grid {

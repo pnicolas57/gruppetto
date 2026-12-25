@@ -12,10 +12,11 @@
   En ajoutant une séance : la noter, puis vérifier le test ; recalibrer l'algorithme seulement si besoin.
 - Identifiants de séances stables : ils serviront aux programmes de plusieurs séances.
 - Interface : aussi utilisable sur téléphone (portrait et paysage).
-- Thèmes (styles.scss) : « borne » (sombre, par défaut) et « carnet » (Road book, clair), choisis dans
-  les réglages. Les écrans n'utilisent que les variables CSS (aucune couleur en dur sauf pentes et
-  zones) ; vérifier chaque écran dans les deux thèmes. Polices incluses (@fontsource), pas de réseau.
-  Pas de coins arrondis, pas de suites « A · B · C », pas de cartes décoratives.
+- Thèmes (styles.scss, liste `THEMES` dans data.service.ts) : borne (sombre, par défaut), carnet (Road
+  book), galet, velodrome, dossard, topo, choisis dans les réglages. Couleurs ET formes passent par les
+  variables CSS (--radius, --radius-btn, --clip, --cap-size, --fig-scale, --off…) : aucune couleur ni
+  forme en dur dans les écrans (sauf pentes et zones). Vérifier chaque écran dans les six thèmes, sur
+  tablette et téléphone. Polices incluses (@fontsource), pas de réseau. Pas de suites « A · B · C ».
 - Séances perso : format interne `CustomWorkoutDoc` versionné (core/custom-workouts.ts), blocs palier /
   progression / répétitions, notées automatiquement ; l'import de fichiers devra produire ce même format.
   Les séances livrées restent en lecture seule.
