@@ -14,6 +14,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkInstallerPlugin.class);
+        registerPlugin(AppExitPlugin.class);
         super.onCreate(savedInstanceState);
         // Tablette (plus petit côté ≥ 600 dp) : paysage ; téléphone : l'orientation suit l'appareil.
         boolean tablet = getResources().getConfiguration().smallestScreenWidthDp >= 600;

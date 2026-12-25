@@ -3,6 +3,12 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — correctif : bouton « Quitter Gruppetto »
+
+- La fermeture n'attend plus la déconnexion Bluetooth plus de 2 secondes (un home trainer absent
+  pouvait la bloquer indéfiniment) ; « Fermeture… » s'affiche aussitôt.
+- Fermeture complète : l'appli disparaît des applis récentes et son processus s'arrête.
+
 ## 0.9 — 4 nouveaux thèmes : Galet, Vélodrome, Dossard, Topo
 
 - Six apparences au choix dans Réglages → Apparence, avec des formes différentes :

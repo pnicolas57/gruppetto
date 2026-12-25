@@ -2,10 +2,12 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { formatDate } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
+import { LogService } from '../services/log.service';
 import { DiagnosticsService } from '../services/diagnostics.service';
 import { PlayerService } from '../services/player.service';
 import { SensorsService } from '../services/sensors.service';
 import { App } from '@capacitor/app';
+import { registerPlugin } from '@capacitor/core';
 import { DeviceService } from '../services/device.service';
 import { UpdateService } from '../services/update.service';
 import { THEMES } from '../services/data.service';
@@ -17,6 +19,12 @@ const SOURCE_LABEL: Record<string, string> = {
   rampe: 'test rampe',
   '20min': 'test 20 min',
 };
+
+/** Plugin natif (AppExitPlugin.java) : ferme l'appli et arrête son processus. */
+const AppExit = registerPlugin<{ quit(): Promise<void> }>('AppExit');
+
+/** Attente maximale de la déconnexion des capteurs avant de fermer (le Bluetooth peut rester bloqué). */
+const SHUTDOWN_TIMEOUT_MS = 2000;
 
 @Component({
   selector: 'app-settings',
@@ -165,8 +173,8 @@ const SOURCE_LABEL: Record<string, string> = {
           @if (quitMessage(); as m) {
             <p class="notice error">{{ m }}</p>
           }
-          <button class="btn danger" (click)="quit()">
-            {{ confirmQuit() ? 'Toucher encore pour quitter' : 'Quitter Gruppetto' }}
+          <button class="btn danger" (click)="quit()" [disabled]="quitting()">
+            {{ quitting() ? 'Fermeture…' : confirmQuit() ? 'Toucher encore pour quitter' : 'Quitter Gruppetto' }}
           </button>
         </section>
       </div>
@@ -281,8 +289,10 @@ export class SettingsPage {
   private readonly diagnostics = inject(DiagnosticsService);
   private readonly player = inject(PlayerService);
   private readonly sensors = inject(SensorsService);
+  private readonly log = inject(LogService);
   readonly confirmQuit = signal(false);
   readonly quitMessage = signal<string | null>(null);
+  readonly quitting = signal(false);
 
   async quit(): Promise<void> {
     this.quitMessage.set(null);
@@ -299,8 +309,20 @@ export class SettingsPage {
       setTimeout(() => this.confirmQuit.set(false), 3000);
       return;
     }
-    await this.sensors.shutdown();
-    await App.exitApp();
+    this.quitting.set(true);
+    this.log.info('Fermeture demandée');
+    // Les capteurs sont déconnectés proprement si possible, sans jamais bloquer la fermeture :
+    // un home trainer absent peut occuper le Bluetooth plusieurs secondes (tentatives de reconnexion).
+    await Promise.race([
+      this.sensors.shutdown().catch((e) => this.log.warn(`Déconnexion des capteurs incomplète : ${String(e)}`)),
+      new Promise((resolve) => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS)),
+    ]);
+    try {
+      await AppExit.quit();
+    } catch {
+      // Ancienne version de l'appli native sans le plugin : fermeture standard de Capacitor.
+      await App.exitApp();
+    }
   }
   readonly contextSaved = signal(false);
   readonly reportCopied = signal(false);
