@@ -6,7 +6,7 @@ import { advance, riderModel } from './physics';
  * est calculée à partir de la puissance. Un circuit est un profil (distance, altitude) échantillonné.
  */
 
-export type CourseKind = 'celebre' | 'chrono' | 'genere';
+export type CourseKind = 'celebre' | 'chrono' | 'genere' | 'perso';
 export type GeneratedType = 'plat' | 'vallonne' | 'montagne' | 'col';
 
 export interface ProfilePoint {

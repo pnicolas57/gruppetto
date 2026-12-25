@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import {
   CourseRecord,
   Session,
@@ -8,7 +8,6 @@ import {
   courseStats,
   courseTitle,
   estimateCourseTime,
-  findCourse,
   formatDateTime,
   formatDuration,
 } from '@gruppetto/core';
@@ -118,6 +117,16 @@ import { TopBar } from '../shared/top-bar';
             <p class="muted small">{{ otherCount() }} autre(s) passage(s) terminé(s) avec un autre réglage des pentes.</p>
           }
         </section>
+
+        @if (c.kind === 'perso') {
+          <section class="panel row remove">
+            <p class="muted small">Supprimer ce circuit le retire de « Mes circuits ». Tes séances déjà faites restent dans l'historique.</p>
+            <span class="spacer"></span>
+            <button class="btn danger" (click)="remove(c.id)">
+              {{ confirmRemove() ? 'Toucher encore pour supprimer' : 'Supprimer ce circuit' }}
+            </button>
+          </section>
+        }
       </div>
     } @else {
       <div class="page"><p class="notice error">Circuit introuvable.</p></div>
@@ -193,6 +202,13 @@ import { TopBar } from '../shared/top-bar';
       min-height: 72px;
       font-size: 24px;
     }
+    .remove {
+      flex-wrap: wrap;
+    }
+    .remove p {
+      margin: 0;
+      flex: 1 1 320px;
+    }
     .records {
       border-collapse: collapse;
       font-size: 18px;
@@ -255,9 +271,11 @@ export class CircuitPage implements OnInit {
   readonly dec = (v: number) => v.toFixed(1).replace('.', ',');
   readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
   readonly copied = signal(false);
+  readonly confirmRemove = signal(false);
+  private readonly router = inject(Router);
   private readonly sessions = signal<Session[]>([]);
 
-  readonly course = computed(() => findCourse(this.id()) ?? null);
+  readonly course = computed(() => this.data.findAnyCourse(this.id()) ?? null);
   readonly titleText = computed(() => {
     const c = this.course();
     return c ? courseTitle(c) : 'Circuit';
@@ -287,6 +305,16 @@ export class CircuitPage implements OnInit {
     await this.device.copy(code);
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 2500);
+  }
+
+  async remove(id: string): Promise<void> {
+    if (!this.confirmRemove()) {
+      this.confirmRemove.set(true);
+      setTimeout(() => this.confirmRemove.set(false), 3000);
+      return;
+    }
+    await this.data.deleteCustomCourse(id);
+    await this.router.navigateByUrl('/circuits', { replaceUrl: true });
   }
 
   start(): void {

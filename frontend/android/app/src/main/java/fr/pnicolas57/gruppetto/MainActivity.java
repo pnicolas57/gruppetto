@@ -1,5 +1,6 @@
 package fr.pnicolas57.gruppetto;
 
+import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -15,6 +16,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(ApkInstallerPlugin.class);
         registerPlugin(AppExitPlugin.class);
+        registerPlugin(IncomingFilePlugin.class);
         super.onCreate(savedInstanceState);
         // Tablette (plus petit côté ≥ 600 dp) : paysage ; téléphone : l'orientation suit l'appareil.
         boolean tablet = getResources().getConfiguration().smallestScreenWidthDp >= 600;
@@ -25,6 +27,14 @@ public class MainActivity extends BridgeActivity {
         // Écran toujours allumé : la tablette est fixée au vélo.
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         hideSystemBars();
+        IncomingFilePlugin.handleIntent(this, getIntent());
+    }
+
+    /** Appli déjà ouverte (singleTask) : un fichier ouvert depuis une autre appli arrive ici. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        IncomingFilePlugin.handleIntent(this, intent);
     }
 
     @Override

@@ -29,3 +29,6 @@
   modulée par « pentes ressenties » ; la vitesse est toujours calculée sur la vraie pente.
   Contre-la-montre célèbres (`FAMOUS_CHRONOS`, type `chrono`) : épreuve et temps réel du vainqueur
   (sources publiques), profils reconstitués ; test dédié sur longueurs, sommets et temps.
+- Circuits importés (core/course-import.ts) : GPX et TCX lus sans DOM, altitude lissée, format interne
+  `CustomCourseDoc` versionné (profil tous les 50 m), identifiants `perso-…`, table custom_courses et
+  sauvegarde. « Ouvrir avec » Android : IncomingFilePlugin.java + filtres d'intent du manifeste.

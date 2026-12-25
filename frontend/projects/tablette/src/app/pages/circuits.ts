@@ -19,6 +19,7 @@ import {
   randomSeed,
   ridenCourseIds,
 } from '@gruppetto/core';
+import { CourseImportService } from '../services/course-import.service';
 import { DataService } from '../services/data.service';
 import { ElevationProfile } from '../shared/elevation-profile';
 import { TopBar } from '../shared/top-bar';
@@ -47,6 +48,27 @@ const LEVELS = [
         En mode simulation, le home trainer reproduit la pente du circuit : c'est toi qui choisis ton braquet et
         ta puissance, et ta vitesse est calculée à partir de ton poids et de la pente.
       </p>
+
+      <div class="row mine-head">
+        <h2>Mes circuits</h2>
+        <span class="spacer"></span>
+        <label class="btn primary pick">
+          Importer un circuit
+          <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
+        </label>
+      </div>
+      @if (mine().length) {
+        <div class="list">
+          @for (c of mine(); track c.course.id) {
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+          }
+        </div>
+      } @else {
+        <p class="muted empty">
+          Importe tes propres parcours depuis un fichier GPX ou TCX (Komoot, Strava, Garmin…). Tu peux aussi ouvrir
+          un fichier .gpx depuis une autre appli avec « Ouvrir avec Gruppetto ».
+        </p>
+      }
 
       <h2>Montées célèbres</h2>
       <div class="list">
@@ -161,6 +183,27 @@ const LEVELS = [
     </ng-template>
   `,
   styles: `
+    .mine-head {
+      margin: 22px 0 12px;
+    }
+    .mine-head h2 {
+      margin: 0;
+    }
+    .pick {
+      position: relative;
+      overflow: hidden;
+    }
+    .pick input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .empty {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.4;
+    }
     .intro {
       margin: 0 0 18px;
       font-size: 16px;
@@ -280,6 +323,7 @@ const LEVELS = [
 export class CircuitsPage implements OnInit {
   private readonly data = inject(DataService);
   private readonly router = inject(Router);
+  private readonly importer = inject(CourseImportService);
 
   readonly types = GENERATED_TYPES;
   readonly levels = LEVELS;
@@ -301,12 +345,13 @@ export class CircuitsPage implements OnInit {
 
   readonly famous = computed(() => FAMOUS_CLIMBS.map((c) => this.card(c)));
   readonly chronos = computed(() => FAMOUS_CHRONOS.map((c) => this.card(c)));
+  readonly mine = computed(() => this.data.customCourses().map((c) => this.card(c)));
   readonly preview = computed(() =>
     this.card(generateCourse({ type: this.type(), level: this.level(), seed: this.seed() })),
   );
   readonly ridden = computed(() =>
     ridenCourseIds(this.sessions())
-      .filter((id) => ![...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS].some((c) => c.id === id))
+      .filter((id) => ![...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS].some((c) => c.id === id) && !id.startsWith('perso-'))
       .map((id) => findCourse(id))
       .filter((c): c is Course => !!c)
       .map((c) => this.card(c)),
@@ -321,6 +366,13 @@ export class CircuitsPage implements OnInit {
     const avg = s.avgClimbGrade.toFixed(1).replace('.', ',');
     const max = s.maxGrade.toFixed(1).replace('.', ',');
     return `${km} km, ${s.gainM} m de montée, pentes moyennes de ${avg} %, jusqu'à ${max} %`;
+  }
+
+  async pick(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) await this.importer.fromFile(file);
   }
 
   setType(t: GeneratedType): void {

@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { CapacitorSQLite, SQLiteConnection, SQLiteDBConnection } from '@capacitor-community/sqlite';
-import { CustomProgramDoc, CustomWorkoutDoc, FtpEntry, Session, SessionPoint } from '@gruppetto/core';
+import { CustomCourseDoc, CustomProgramDoc, CustomWorkoutDoc, FtpEntry, Session, SessionPoint } from '@gruppetto/core';
 
 export interface BackupData {
   app: 'gruppetto';
@@ -13,6 +13,7 @@ export interface BackupData {
   customWorkouts?: CustomWorkoutDoc[];
   /** Programmes perso (absent dans les sauvegardes antérieures aux programmes). */
   customPrograms?: CustomProgramDoc[];
+  customCourses?: CustomCourseDoc[];
 }
 
 /** Stockage local. SQLite sur la tablette, localStorage dans un navigateur (développement). */
@@ -34,6 +35,9 @@ export interface StorageBackend {
   saveCustomProgram(doc: CustomProgramDoc): Promise<void>;
   listCustomPrograms(): Promise<CustomProgramDoc[]>;
   deleteCustomProgram(id: string): Promise<void>;
+  saveCustomCourse(doc: CustomCourseDoc): Promise<void>;
+  listCustomCourses(): Promise<CustomCourseDoc[]>;
+  deleteCustomCourse(id: string): Promise<void>;
   clearAll(): Promise<void>;
 }
 
@@ -63,6 +67,11 @@ CREATE TABLE IF NOT EXISTS custom_workouts (
   data TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS custom_programs (
+  id TEXT PRIMARY KEY NOT NULL,
+  updated_at TEXT NOT NULL,
+  data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS custom_courses (
   id TEXT PRIMARY KEY NOT NULL,
   updated_at TEXT NOT NULL,
   data TEXT NOT NULL
@@ -215,9 +224,26 @@ export class SqliteStorage implements StorageBackend {
     await this.db.run('DELETE FROM custom_programs WHERE id = ?', [id]);
   }
 
+  async saveCustomCourse(doc: CustomCourseDoc): Promise<void> {
+    await this.db.run('INSERT OR REPLACE INTO custom_courses (id, updated_at, data) VALUES (?, ?, ?)', [
+      doc.id,
+      doc.importedAt,
+      JSON.stringify(doc),
+    ]);
+  }
+
+  async listCustomCourses(): Promise<CustomCourseDoc[]> {
+    const rows = (await this.db.query('SELECT data FROM custom_courses ORDER BY updated_at DESC')).values ?? [];
+    return rows.map((r) => JSON.parse(r.data) as CustomCourseDoc);
+  }
+
+  async deleteCustomCourse(id: string): Promise<void> {
+    await this.db.run('DELETE FROM custom_courses WHERE id = ?', [id]);
+  }
+
   async clearAll(): Promise<void> {
     await this.db.execute(
-      'DELETE FROM points; DELETE FROM sessions; DELETE FROM ftp_history; DELETE FROM custom_workouts; DELETE FROM custom_programs; DELETE FROM settings;',
+      'DELETE FROM points; DELETE FROM sessions; DELETE FROM ftp_history; DELETE FROM custom_workouts; DELETE FROM custom_programs; DELETE FROM custom_courses; DELETE FROM settings;',
     );
   }
 }
@@ -333,6 +359,23 @@ export class BrowserStorage implements StorageBackend {
     this.write(
       'programs',
       this.read<CustomProgramDoc[]>('programs', []).filter((d) => d.id !== id),
+    );
+  }
+
+  async saveCustomCourse(doc: CustomCourseDoc): Promise<void> {
+    const all = this.read<CustomCourseDoc[]>('courses', []).filter((d) => d.id !== doc.id);
+    all.push(doc);
+    this.write('courses', all);
+  }
+
+  async listCustomCourses(): Promise<CustomCourseDoc[]> {
+    return this.read<CustomCourseDoc[]>('courses', []).sort((a, b) => b.importedAt.localeCompare(a.importedAt));
+  }
+
+  async deleteCustomCourse(id: string): Promise<void> {
+    this.write(
+      'courses',
+      this.read<CustomCourseDoc[]>('courses', []).filter((d) => d.id !== id),
     );
   }
 

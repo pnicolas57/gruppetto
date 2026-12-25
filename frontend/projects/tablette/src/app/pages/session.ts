@@ -7,7 +7,6 @@ import {
   ZONES,
   courseRecords,
   exportSessionForClaude,
-  findCourse,
   programCompletion,
   formatDateTime,
   formatDecimal,
@@ -323,7 +322,7 @@ export class SessionPage implements OnInit {
   readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
   readonly speed = (m: number, sec: number) => ((m / sec) * 3.6).toFixed(1).replace('.', ',');
   private readonly allSessions = signal<Session[]>([]);
-  readonly courseOf = (id: string) => findCourse(id) ?? null;
+  readonly courseOf = (id: string) => this.data.findAnyCourse(id) ?? null;
   readonly max0 = (v: number) => Math.max(0, v);
 
   /** Meilleur passage terminé de ce circuit au même réglage des pentes. */

@@ -1,6 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
 import {
+  Course,
+  CustomCourseDoc,
   CustomProgramDoc,
+  customToCourse,
+  findCourse,
   PROGRAMS,
   Program,
   ProgramProgress,
@@ -105,6 +109,9 @@ export class DataService {
   readonly allWorkouts = computed<Workout[]>(() => [...WORKOUTS, ...this.customWorkouts()]);
   /** Programmes perso (format de l'éditeur). */
   readonly customProgramDocs = signal<CustomProgramDoc[]>([]);
+  /** Circuits importés depuis un fichier GPX ou TCX. */
+  readonly customCourseDocs = signal<CustomCourseDoc[]>([]);
+  readonly customCourses = computed(() => this.customCourseDocs().map((d) => customToCourse(d)));
   readonly allPrograms = computed<Program[]>(() => [...PROGRAMS, ...this.customProgramDocs().map(customToProgram)]);
   /** Programme en cours (un seul à la fois). */
   readonly progress = signal<ProgramProgress | null>(null);
@@ -125,6 +132,7 @@ export class DataService {
     await this.loadSettings();
     await this.loadCustomWorkouts();
     await this.loadPrograms();
+    await this.loadCustomCourses();
     await this.recoverInterrupted();
     this.ready.set(true);
   }
@@ -216,6 +224,27 @@ export class DataService {
   async deleteCustomWorkout(id: string): Promise<void> {
     await this.storage.deleteCustomWorkout(id);
     this.customDocs.update((list) => list.filter((d) => d.id !== id));
+  }
+
+  // --- Circuits perso ---
+
+  private async loadCustomCourses(): Promise<void> {
+    this.customCourseDocs.set(await this.storage.listCustomCourses());
+  }
+
+  /** Circuit par identifiant : montée célèbre, chrono, circuit généré ou circuit importé. */
+  findAnyCourse(id: string): Course | undefined {
+    return findCourse(id) ?? this.customCourses().find((c) => c.id === id);
+  }
+
+  async saveCustomCourse(doc: CustomCourseDoc): Promise<void> {
+    await this.storage.saveCustomCourse(doc);
+    this.customCourseDocs.update((list) => [doc, ...list.filter((d) => d.id !== doc.id)]);
+  }
+
+  async deleteCustomCourse(id: string): Promise<void> {
+    await this.storage.deleteCustomCourse(id);
+    this.customCourseDocs.update((list) => list.filter((d) => d.id !== id));
   }
 
   // --- Programmes ---
@@ -428,6 +457,7 @@ export class DataService {
       ),
       customWorkouts: await this.storage.listCustomWorkouts(),
       customPrograms: await this.storage.listCustomPrograms(),
+      customCourses: await this.storage.listCustomCourses(),
     };
   }
 
@@ -442,9 +472,11 @@ export class DataService {
     }
     for (const doc of data.customWorkouts ?? []) await this.storage.saveCustomWorkout(doc);
     for (const doc of data.customPrograms ?? []) await this.storage.saveCustomProgram(doc);
+    for (const doc of data.customCourses ?? []) await this.storage.saveCustomCourse(doc);
     await this.loadSettings();
     await this.loadCustomWorkouts();
     await this.loadPrograms();
+    await this.loadCustomCourses();
     return data.sessions.length;
   }
 }

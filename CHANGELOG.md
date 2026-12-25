@@ -3,6 +3,17 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape E : import de circuits (GPX, TCX)
+
+- « Importer un circuit » dans l'écran Circuits : fichiers GPX (Komoot, Strava, Garmin…) et TCX.
+- « Ouvrir avec Gruppetto » : ouvrir ou partager un .gpx/.tcx depuis une autre appli mène à l'import.
+- Altitude GPS lissée (pics isolés retirés, moyenne sur 250 m) pour des pentes réalistes.
+- Aperçu avant d'enregistrer : profil, distance, dénivelés, pente max, temps estimé, nom modifiable,
+  parcours dans l'autre sens.
+- Section « Mes circuits » : circuits jouables comme les autres (simulation, records, écart en direct,
+  export pour Claude), supprimables, inclus dans la sauvegarde.
+- Messages clairs pour les fichiers inutilisables (sans altitude, ni GPX ni TCX, moins de 500 m, plus de 400 km).
+
 ## 0.9 — correctif : bouton « Quitter Gruppetto »
 
 - La fermeture n'attend plus la déconnexion Bluetooth plus de 2 secondes (un home trainer absent

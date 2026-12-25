@@ -35,6 +35,7 @@ export const routes: Routes = [
   { path: 'libre', loadComponent: () => import('./pages/free-ride').then((m) => m.FreeRidePage) },
   { path: 'effort', loadComponent: () => import('./pages/ride').then((m) => m.RidePage) },
   { path: 'circuits', loadComponent: () => import('./pages/circuits').then((m) => m.CircuitsPage) },
+  { path: 'circuit-import', loadComponent: () => import('./pages/circuit-import').then((m) => m.CircuitImportPage) },
   { path: 'circuit/:id', loadComponent: () => import('./pages/circuit').then((m) => m.CircuitPage) },
   { path: 'circuit-effort', loadComponent: () => import('./pages/circuit-ride').then((m) => m.CircuitRidePage) },
   { path: 'seance/:id', loadComponent: () => import('./pages/session').then((m) => m.SessionPage) },

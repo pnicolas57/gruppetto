@@ -11,6 +11,13 @@ import {
   courseRecords,
   courseTitle,
   FAMOUS_CHRONOS,
+  CourseImportError,
+  buildProfile,
+  customToCourse,
+  haversine,
+  importCourseFile,
+  parseTrackFile,
+  reverseCourse,
   estimateCourseTime,
   ridenCourseIds,
   advance,
@@ -670,5 +677,75 @@ describe('contre-la-montre célèbres', () => {
     };
     const text = exportSessionForClaude(s, { previousWeek: [], ftp30DaysAgo: null });
     expect(text).toContain('Temps du vainqueur : 26:57 (Greg LeMond, Tour de France 1989)');
+  });
+});
+
+describe('import de circuits (GPX, TCX)', () => {
+  // Montée rectiligne vers le nord : 10 km à 6 %, un point tous les ~10 m, altitude bruitée de ±3 m.
+  const climb = (withEle = true, noise = 3) => {
+    const pts: string[] = [];
+    const n = 1000;
+    for (let i = 0; i <= n; i++) {
+      const lat = 45 + (i * 10) / 111195;
+      const jitter = noise ? Math.sin(i * 12.9898) * noise : 0;
+      const ele = 500 + i * 10 * 0.06 + jitter;
+      pts.push(`<trkpt lat="${lat.toFixed(7)}" lon="6.0000000">${withEle ? `<ele>${ele.toFixed(1)}</ele>` : ''}</trkpt>`);
+    }
+    return `<?xml version="1.0"?><gpx version="1.1" creator="test"><metadata><name>Fichier</name></metadata><trk><name>Montée d&apos;essai</name><trkseg>${pts.join('')}</trkseg></trk></gpx>`;
+  };
+
+  it('calcule les distances GPS', () => {
+    expect(haversine({ lat: 45, lon: 6 }, { lat: 46, lon: 6 })).toBeGreaterThan(111000);
+    expect(haversine({ lat: 45, lon: 6 }, { lat: 46, lon: 6 })).toBeLessThan(111400);
+  });
+
+  it('lit un GPX et en tire un profil réaliste malgré le bruit de l\'altitude', () => {
+    const doc = importCourseFile(climb(), 'essai.gpx', 'perso-1', new Date('2026-12-25'));
+    expect(doc.name).toBe("Montée d'essai");
+    expect(doc.source).toEqual({ fileName: 'essai.gpx', format: 'gpx' });
+    const c = customToCourse(doc);
+    expect(c.kind).toBe('perso');
+    const st = courseStats(c);
+    expect(Math.abs(st.distanceM - 10000)).toBeLessThan(60);
+    expect(Math.abs(st.gainM - 600)).toBeLessThan(40);
+    expect(st.maxGrade).toBeLessThan(8);
+    expect(st.avgClimbGrade).toBeGreaterThan(5.5);
+  });
+
+  it('lit un TCX', () => {
+    const tp = (i: number) =>
+      `<Trackpoint><Position><LatitudeDegrees>${(45 + (i * 20) / 111195).toFixed(7)}</LatitudeDegrees><LongitudeDegrees>6</LongitudeDegrees></Position><AltitudeMeters>${200 + i}</AltitudeMeters></Trackpoint>`;
+    const xml = `<?xml version="1.0"?><TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"><Courses><Course><Name>Boucle</Name><Track>${Array.from({ length: 201 }, (_, i) => tp(i)).join('')}</Track></Course></Courses></TrainingCenterDatabase>`;
+    const t = parseTrackFile(xml);
+    expect(t.format).toBe('tcx');
+    expect(t.name).toBe('Boucle');
+    expect(t.points.length).toBe(201);
+    const doc = importCourseFile(xml, 'boucle.tcx', 'perso-2');
+    expect(Math.abs(courseStats(customToCourse(doc)).distanceM - 4000)).toBeLessThan(40);
+  });
+
+  it('refuse les fichiers inutilisables avec un message clair', () => {
+    const code = (f: () => unknown) => {
+      try {
+        f();
+      } catch (e) {
+        return (e as CourseImportError).code;
+      }
+      return null;
+    };
+    expect(code(() => parseTrackFile('{"pas":"du xml"}'))).toBe('format-inconnu');
+    expect(code(() => importCourseFile('<gpx></gpx>', 'vide.gpx', 'x'))).toBe('aucun-point');
+    expect(code(() => importCourseFile(climb(false), 'plat.gpx', 'x'))).toBe('sans-altitude');
+    expect(code(() => buildProfile([{ lat: 45, lon: 6, ele: 1 }, { lat: 45.001, lon: 6, ele: 1 }]))).toBe('trop-court');
+  });
+
+  it('prend le nom du fichier quand le GPX n\'en a pas, et sait inverser le sens', () => {
+    const xml = climb().replace(/<trk><name>[^<]*<\/name>/, '<trk>').replace(/<metadata>.*<\/metadata>/, '');
+    const doc = importCourseFile(xml, 'mon_tour-du-lac.gpx', 'perso-3');
+    expect(doc.name).toBe('mon tour du lac');
+    const back = reverseCourse(doc);
+    expect(back.points[0].ele).toBe(doc.points[doc.points.length - 1].ele);
+    expect(back.points[back.points.length - 1].d).toBe(doc.points[doc.points.length - 1].d);
+    expect(courseStats(customToCourse(back)).lossM).toBeGreaterThan(550);
   });
 });
