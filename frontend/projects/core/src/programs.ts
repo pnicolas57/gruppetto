@@ -1,6 +1,7 @@
 import { DifficultyLevel, Workout } from './model';
 import { levelForScore, workoutRating } from './difficulty';
 import { workoutDuration } from './workouts';
+import { tr } from './i18n';
 
 /**
  * Programmes : des semaines de séances numérotées (séance 1, 2, 3… de la semaine), sans jour imposé.
@@ -215,14 +216,14 @@ export const PROGRAM_LIMITS = { maxWeeks: 52, maxPerWeek: 7, maxName: 60 };
 export function validateProgram(doc: Pick<CustomProgramDoc, 'name' | 'weeks'>, resolve: WorkoutResolver): string[] {
   const errors: string[] = [];
   const L = PROGRAM_LIMITS;
-  if (!doc.name.trim()) errors.push('Donne un nom au programme.');
-  if (doc.name.trim().length > L.maxName) errors.push(`Le nom est trop long (${L.maxName} caractères au maximum).`);
-  if (doc.weeks.length === 0) errors.push('Ajoute au moins une semaine.');
-  if (doc.weeks.length > L.maxWeeks) errors.push(`${L.maxWeeks} semaines au maximum.`);
+  if (!doc.name.trim()) errors.push(tr('Donne un nom au programme.'));
+  if (doc.name.trim().length > L.maxName) errors.push(tr('Le nom est trop long ({n} caractères au maximum).', { n: L.maxName }));
+  if (doc.weeks.length === 0) errors.push(tr('Ajoute au moins une semaine.'));
+  if (doc.weeks.length > L.maxWeeks) errors.push(tr('{n} semaines au maximum.', { n: L.maxWeeks }));
   doc.weeks.forEach((w, i) => {
-    if (w.workoutIds.length === 0) errors.push(`Semaine ${i + 1} : ajoute au moins une séance.`);
-    if (w.workoutIds.length > L.maxPerWeek) errors.push(`Semaine ${i + 1} : ${L.maxPerWeek} séances au maximum.`);
-    if (w.workoutIds.some((id) => !resolve(id))) errors.push(`Semaine ${i + 1} : une séance n'existe plus.`);
+    if (w.workoutIds.length === 0) errors.push(tr('Semaine {w} : ajoute au moins une séance.', { w: i + 1 }));
+    if (w.workoutIds.length > L.maxPerWeek) errors.push(tr('Semaine {w} : {n} séances au maximum.', { w: i + 1, n: L.maxPerWeek }));
+    if (w.workoutIds.some((id) => !resolve(id))) errors.push(tr("Semaine {w} : une séance n'existe plus.", { w: i + 1 }));
   });
   return errors;
 }
@@ -253,7 +254,7 @@ export function duplicateProgram(p: Program, id: string, now: string): CustomPro
   return {
     format: PROGRAM_FORMAT,
     id,
-    name: `${p.name} (copie)`.slice(0, PROGRAM_LIMITS.maxName),
+    name: tr('{name} (copie)', { name: tr(p.name) }).slice(0, PROGRAM_LIMITS.maxName),
     description: p.description,
     weeks: p.weeks.map((w) => ({ ...w, workoutIds: [...w.workoutIds] })),
     createdAt: now,

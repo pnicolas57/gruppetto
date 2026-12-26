@@ -5,8 +5,7 @@ import {
   ftmsCommands,
   parseControlPointResponse,
   parseHeartRate,
-  parseIndoorBikeData,
-} from '@gruppetto/core';
+  parseIndoorBikeData, tr } from '@gruppetto/core';
 import { DataService, SavedDevice } from './data.service';
 import { LogService } from './log.service';
 import { FoundDevice, SensorBackend, SensorKind, createSensorBackend } from './sensor-backend';
@@ -233,7 +232,7 @@ export class SensorsService {
       this.controlGranted.set(r.result === FtmsResult.Success);
       if (r.result !== FtmsResult.Success) {
         this.lastError.set(
-          "Le home trainer refuse le pilotage : ferme les autres applis connectées (Zwift, appli du fabricant…) puis reconnecte-le.",
+          tr("Le home trainer refuse le pilotage : ferme les autres applis connectées (Zwift, appli du fabricant…) puis reconnecte-le."),
         );
       }
     } else if (r.result === FtmsResult.ControlNotPermitted) {

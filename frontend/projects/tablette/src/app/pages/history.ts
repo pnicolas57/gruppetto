@@ -3,23 +3,24 @@ import { RouterLink } from '@angular/router';
 import { Session, feelingLabel, formatDateTime, formatDuration } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 @Component({
   selector: 'app-history',
   imports: [TopBar, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Historique" />
+    <app-top-bar [title]="t('Historique')" />
     <div class="page">
       <section class="week">
-        <div class="panel"><span>7 derniers jours</span><b class="num">{{ week().count }} séance(s)</b></div>
-        <div class="panel"><span>Temps</span><b class="num">{{ dur(week().seconds) }}</b></div>
-        <div class="panel"><span>TSS cumulé</span><b class="num">{{ week().tss }}</b></div>
-        <div class="panel"><span>FTP</span><b class="num">{{ data.ftp() }} W</b></div>
+        <div class="panel"><span>{{ t('7 derniers jours') }}</span><b class="num">{{ t('{a} séance(s)', { a: week().count }) }}</b></div>
+        <div class="panel"><span>{{ t('Temps') }}</span><b class="num">{{ dur(week().seconds) }}</b></div>
+        <div class="panel"><span>{{ t('TSS cumulé') }}</span><b class="num">{{ week().tss }}</b></div>
+        <div class="panel"><span>{{ t('FTP') }}</span><b class="num">{{ data.ftp() }} W</b></div>
       </section>
 
       @if (loaded() && sessions().length === 0) {
-        <p class="muted">Aucune séance pour l'instant. La première est la plus importante !</p>
+        <p class="muted">{{ t("Aucune séance pour l'instant. La première est la plus importante !") }}</p>
       }
       <ul class="list">
         @for (s of sessions(); track s.id) {
@@ -27,11 +28,11 @@ import { TopBar } from '../shared/top-bar';
             <a class="item" [routerLink]="['/seance', s.id]">
               <div>
                 <div class="name">
-                  {{ s.workoutName }}
+                  {{ t(s.workoutName) }}
                   @if (s.category === 'test') {
-                    <span class="tag">test</span>
+                    <span class="tag">{{ t('test') }}</span>
                   } @else if (s.course; as c) {
-                    <span class="tag">{{ c.completed ? 'circuit' : 'circuit non terminé' }}</span>
+                    <span class="tag">{{ c.completed ? t('circuit') : t('circuit non terminé') }}</span>
                   }
                 </div>
                 <div class="muted">{{ date(s.startedAt) }}</div>
@@ -39,7 +40,7 @@ import { TopBar } from '../shared/top-bar';
               <span class="spacer"></span>
               <span class="num cell">{{ dur(s.summary?.durationSec ?? 0) }}</span>
               <span class="num cell">{{ s.summary?.avgPower ?? '—' }} W</span>
-              <span class="num cell">TSS {{ s.summary?.tss ?? '—' }}</span>
+              <span class="num cell">{{ t('TSS {a}', { a: s.summary?.tss ?? '—' }) }}</span>
               <span class="cell feeling muted">{{ feeling(s.feeling) }}</span>
             </a>
           </li>
@@ -129,6 +130,7 @@ import { TopBar } from '../shared/top-bar';
   `,
 })
 export class HistoryPage implements OnInit {
+  readonly t = inject(I18nService).t;
   readonly data = inject(DataService);
   readonly sessions = signal<Session[]>([]);
   readonly loaded = signal(false);

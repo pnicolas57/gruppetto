@@ -1,6 +1,7 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import {
   Course,
+  Lang,
   CustomCourseDoc,
   CustomProgramDoc,
   customToCourse,
@@ -24,8 +25,8 @@ import {
   computeFtpTest,
   estimateStartingFtp,
   findWorkout,
-  summarize,
-} from '@gruppetto/core';
+  summarize, _t, tr } from '@gruppetto/core';
+import { I18nService } from './i18n.service';
 import { BackupData, StorageBackend, createStorage, newId } from './storage';
 
 export type DurationFilter = 'toutes' | 'courte' | 'moyenne' | 'longue' | 'tres-longue';
@@ -70,12 +71,12 @@ export interface ThemeInfo {
 }
 
 export const THEMES: readonly ThemeInfo[] = [
-  { id: 'borne', label: 'Borne', description: "Sombre, comme l'asphalte et les panneaux de col. Coins droits.", swatches: ['#34383c', '#f4f4f1', '#c8302c'], corner: '0' },
-  { id: 'carnet', label: 'Road book', description: 'Clair, papier, encre et filets. Le plus contrasté.', swatches: ['#fafaf7', '#1b2430', '#c62828'], corner: '0' },
-  { id: 'galet', label: 'Galet', description: 'Sombre et tout en rondeurs : cadran de pente, boutons arrondis.', swatches: ['#27343b', '#e7eef0', '#e76f51'], corner: '18px' },
-  { id: 'velodrome', label: 'Vélodrome', description: 'Clair, bois de piste et ovales cernés des lignes bleue, noire et rouge.', swatches: ['#ead7b7', '#2f5d50', '#cf2e2e'], corner: '999px' },
-  { id: 'dossard', label: 'Dossard', description: "Bleu marine, gros chiffres sur des dossards à coins coupés et trous d'épingle.", swatches: ['#1d3557', '#fbfbf8', '#e63946'], corner: '0' },
-  { id: 'topo', label: 'Topo', description: "Clair, couleurs de carte de randonnée, angles doux et teintes d'altitude.", swatches: ['#eef0e6', '#2f6e9e', '#c0392b'], corner: '8px' },
+  { id: 'borne', label: _t('Borne'), description: _t("Sombre, comme l'asphalte et les panneaux de col. Coins droits."), swatches: ['#34383c', '#f4f4f1', '#c8302c'], corner: '0' },
+  { id: 'carnet', label: _t('Road book'), description: _t('Clair, papier, encre et filets. Le plus contrasté.'), swatches: ['#fafaf7', '#1b2430', '#c62828'], corner: '0' },
+  { id: 'galet', label: _t('Galet'), description: _t('Sombre et tout en rondeurs : cadran de pente, boutons arrondis.'), swatches: ['#27343b', '#e7eef0', '#e76f51'], corner: '18px' },
+  { id: 'velodrome', label: _t('Vélodrome'), description: _t('Clair, bois de piste et ovales cernés des lignes bleue, noire et rouge.'), swatches: ['#ead7b7', '#2f5d50', '#cf2e2e'], corner: '999px' },
+  { id: 'dossard', label: _t('Dossard'), description: _t("Bleu marine, gros chiffres sur des dossards à coins coupés et trous d'épingle."), swatches: ['#1d3557', '#fbfbf8', '#e63946'], corner: '0' },
+  { id: 'topo', label: _t('Topo'), description: _t("Clair, couleurs de carte de randonnée, angles doux et teintes d'altitude."), swatches: ['#eef0e6', '#2f6e9e', '#c0392b'], corner: '8px' },
 ];
 
 export function isTheme(v: unknown): v is AppTheme {
@@ -85,6 +86,7 @@ export function isTheme(v: unknown): v is AppTheme {
 @Injectable({ providedIn: 'root' })
 export class DataService {
   private storage: StorageBackend = createStorage();
+  private readonly i18n = inject(I18nService);
 
   readonly ftp = signal(120);
   readonly weightKg = signal<number | null>(null);
@@ -146,6 +148,7 @@ export class DataService {
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
     if (s['feltPct']) this.feltPct.set(Math.min(100, Math.max(50, Number(s['feltPct']) || 100)));
     this.applyTheme(isTheme(s['theme']) ? s['theme'] : 'borne');
+    this.i18n.init(s['lang']);
     this.claudeContext.set(s['claudeContext'] ?? '');
     try {
       this.workoutFilters.set({ ...DEFAULT_WORKOUT_FILTERS, ...JSON.parse(s['workoutFilters'] ?? '{}') });
@@ -359,6 +362,11 @@ export class DataService {
   }
 
   /** Calcule le résumé et le résultat de test d'une séance à partir de ses points. */
+  async setLang(lang: Lang): Promise<void> {
+    this.i18n.apply(lang);
+    await this.storage.setSetting('lang', lang);
+  }
+
   async setTheme(theme: AppTheme): Promise<void> {
     this.applyTheme(theme);
     await this.storage.setSetting('theme', theme);
@@ -462,7 +470,7 @@ export class DataService {
   }
 
   async importBackup(data: BackupData): Promise<number> {
-    if (data?.app !== 'gruppetto' || data.format !== 1) throw new Error("Ce fichier n'est pas une sauvegarde Gruppetto.");
+    if (data?.app !== 'gruppetto' || data.format !== 1) throw new Error(tr("Ce fichier n'est pas une sauvegarde Gruppetto."));
     await this.storage.clearAll();
     for (const [k, v] of Object.entries(data.settings)) await this.storage.setSetting(k, v);
     for (const e of data.ftpHistory) await this.storage.addFtp(e);

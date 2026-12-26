@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { App } from '@capacitor/app';
 import { Capacitor, PluginListenerHandle, registerPlugin } from '@capacitor/core';
-import { compareVersions } from '@gruppetto/core';
+import { compareVersions, tr } from '@gruppetto/core';
 
 /** Plugin natif (android/app/.../ApkInstallerPlugin.java) : télécharge et installe un APK. */
 interface ApkInstallerPlugin {
@@ -52,10 +52,10 @@ export class UpdateService {
       if (res.status === 404) {
         this.latest.set(null);
         this.updateAvailable.set(false);
-        if (!silent) this.error.set('Aucune version publiée pour le moment.');
+        if (!silent) this.error.set(tr('Aucune version publiée pour le moment.'));
         return;
       }
-      if (!res.ok) throw new Error(`GitHub a répondu ${res.status}`);
+      if (!res.ok) throw new Error(tr('GitHub a répondu {s}', { s: res.status }));
       const json = await res.json();
       const apk = (json.assets as { name: string; browser_download_url: string; size: number }[]).find((a) =>
         a.name.endsWith('.apk'),
@@ -74,7 +74,7 @@ export class UpdateService {
       const current = this.currentVersion();
       this.updateAvailable.set(current !== 'dev' && compareVersions(info.version, current) > 0 && !!info.apkUrl);
     } catch (e) {
-      if (!silent) this.error.set(`Impossible de vérifier les mises à jour (réseau ?) : ${String(e)}`);
+      if (!silent) this.error.set(tr('Impossible de vérifier les mises à jour (réseau ?) : {e}', { e: String(e) }));
     } finally {
       this.checking.set(false);
     }
@@ -87,7 +87,7 @@ export class UpdateService {
     const { allowed } = await ApkInstaller.canInstall();
     if (!allowed) {
       this.error.set(
-        "Android doit d'abord autoriser Gruppetto à installer des applications. Active l'option dans l'écran qui s'ouvre, reviens ici et relance la mise à jour.",
+        tr("Android doit d'abord autoriser Gruppetto à installer des applications. Active l'option dans l'écran qui s'ouvre, reviens ici et relance la mise à jour."),
       );
       await ApkInstaller.openInstallSettings();
       return;
@@ -98,7 +98,7 @@ export class UpdateService {
     try {
       await ApkInstaller.install({ url });
     } catch (e) {
-      this.error.set(`Échec de la mise à jour : ${String(e)}`);
+      this.error.set(tr('Échec de la mise à jour : {e}', { e: String(e) }));
     } finally {
       this.downloading.set(false);
       await handle.remove();

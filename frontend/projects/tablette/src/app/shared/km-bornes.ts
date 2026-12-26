@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { Course, courseLength, elevationAt } from '@gruppetto/core';
+import { ChangeDetectionStrategy, Component, computed, input, inject } from '@angular/core';
+import { Course, courseLength, elevationAt, formatDecimal } from '@gruppetto/core';
 import { gradeColor } from './elevation-profile';
+import { I18nService } from '../services/i18n.service';
 
 interface Borne {
   km: number;
@@ -18,7 +19,7 @@ interface Borne {
   selector: 'app-km-bornes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="strip" role="list" aria-label="Pente moyenne de chaque kilomètre">
+    <div class="strip" role="list" [attr.aria-label]="t('Pente moyenne de chaque kilomètre')">
       @for (b of bornes(); track b.km) {
         <div class="borne" role="listitem" [class.done]="b.done" [class.here]="b.here" [style.--cap]="b.color">
           <span class="pct num">{{ b.pct }}</span>
@@ -97,6 +98,7 @@ interface Borne {
   `,
 })
 export class KmBornes {
+  readonly t = inject(I18nService).t;
   readonly course = input.required<Course>();
   readonly position = input(0);
   /** Nombre de bornes affichées autour de la position. */
@@ -117,7 +119,7 @@ export class KmBornes {
       const g = b > a ? ((elevationAt(c, b) - elevationAt(c, a)) / (b - a)) * 100 : 0;
       out.push({
         km: k + 1,
-        pct: `${g.toFixed(1).replace('.', ',').replace(/^-/, '−')} %`,
+        pct: `${formatDecimal(g, 1).replace(/^-/, '−')} %`,
         color: gradeColor(g),
         done: k < current,
         here: k === current,

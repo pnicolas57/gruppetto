@@ -1,5 +1,6 @@
 import { FtpTestResult, SessionPoint, Workout } from './model';
 import { bestAverage } from './metrics';
+import { _t } from './i18n';
 
 const round5 = (w: number) => Math.round(w / 5) * 5;
 
@@ -22,7 +23,7 @@ export function computeFtpTest(w: Workout, points: SessionPoint[]): FtpTestResul
         measured: best,
         ftp: round5(best * 0.75),
         valid: false,
-        reason: 'Rampe trop courte (moins de 2 minutes) : le résultat ne serait pas fiable.',
+        reason: _t('Rampe trop courte (moins de 2 minutes) : le résultat ne serait pas fiable.'),
       };
     }
     return { type: 'rampe', measured: best, ftp: round5(best * 0.75), valid: true };
@@ -35,6 +36,6 @@ export function computeFtpTest(w: Workout, points: SessionPoint[]): FtpTestResul
     measured: avg,
     ftp: round5(avg * 0.95),
     valid: full && avg > 0,
-    reason: full ? undefined : "L'effort de 20 minutes n'a pas été fait en entier.",
+    reason: full ? undefined : _t("L'effort de 20 minutes n'a pas été fait en entier."),
   };
 }

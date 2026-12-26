@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, inject } from '@angular/core';
+import { I18nService } from '../services/i18n.service';
 
 /** Réglage tactile : libellé, valeur affichée, gros boutons − et +. */
 @Component({
@@ -7,9 +8,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   template: `
     <span class="label">{{ label() }}</span>
     <div class="ctrl">
-      <button type="button" class="b" (click)="dec.emit()" [attr.aria-label]="label() + ' moins'">−</button>
+      <button type="button" class="b" (click)="dec.emit()" [attr.aria-label]="label() + t(' moins')">−</button>
       <span class="value num">{{ text() }}</span>
-      <button type="button" class="b" (click)="inc.emit()" [attr.aria-label]="label() + ' plus'">+</button>
+      <button type="button" class="b" (click)="inc.emit()" [attr.aria-label]="label() + t(' plus')">+</button>
     </div>
   `,
   styles: `
@@ -52,6 +53,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   `,
 })
 export class Stepper {
+  readonly t = inject(I18nService).t;
   readonly label = input.required<string>();
   readonly text = input.required<string>();
   readonly dec = output<void>();

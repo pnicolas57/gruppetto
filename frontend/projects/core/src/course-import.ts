@@ -3,6 +3,7 @@
  * lissée, puis profil au même format que les autres circuits. Sans DOM, pour être testé avec Vitest.
  */
 import { Course, ProfilePoint } from './courses';
+import { tr } from './i18n';
 
 export type TrackFormat = 'gpx' | 'tcx';
 
@@ -222,9 +223,9 @@ export function reverseCourse(doc: CustomCourseDoc): CustomCourseDoc {
 
 export function validateCustomCourse(doc: CustomCourseDoc): string[] {
   const errors: string[] = [];
-  if (!doc.name.trim()) errors.push('Donne un nom au circuit.');
-  if (doc.name.length > 60) errors.push('Le nom ne doit pas dépasser 60 caractères.');
-  if (doc.points.length < 2) errors.push('Le profil est vide.');
+  if (!doc.name.trim()) errors.push(tr('Donne un nom au circuit.'));
+  if (doc.name.length > 60) errors.push(tr('Le nom ne doit pas dépasser 60 caractères.'));
+  if (doc.points.length < 2) errors.push(tr('Le profil est vide.'));
   return errors;
 }
 
@@ -232,7 +233,7 @@ export function customToCourse(doc: CustomCourseDoc): Course {
   return {
     id: doc.id,
     name: doc.name,
-    description: `Circuit importé depuis le fichier ${doc.source.fileName}.`,
+    description: tr('Circuit importé depuis le fichier {f}.', { f: doc.source.fileName }),
     kind: 'perso',
     points: doc.points,
   };

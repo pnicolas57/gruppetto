@@ -13,3 +13,4 @@ export * from './ftp-test';
 export * from './ftms';
 export * from './format';
 export * from './export-claude';
+export * from './i18n';

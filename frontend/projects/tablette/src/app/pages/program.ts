@@ -10,13 +10,13 @@ import {
   programCompletion,
   programStats,
   slotState,
-  workoutRating,
-} from '@gruppetto/core';
+  workoutRating, tr } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { ProgramsService } from '../services/programs.service';
 import { LevelBadge } from '../shared/level-badge';
 import { TopBar } from '../shared/top-bar';
 import { WeekBars } from '../shared/week-bars';
+import { I18nService } from '../services/i18n.service';
 
 interface SlotRow {
   ref: SlotRef;
@@ -32,20 +32,20 @@ interface SlotRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (program(); as p) {
-      <app-top-bar [title]="p.name" />
+      <app-top-bar [title]="t(p.name)" />
       <div class="page grid">
         <section class="panel summary">
           <div class="row meta">
             <app-level-badge [level]="stats().level" [from]="stats().levelFrom" [to]="stats().levelTo" />
             <span class="muted num">
-              {{ stats().weeks }} semaines, {{ stats().sessions }} séances, environ {{ hours(stats().avgWeeklyMinutes) }} par semaine
+              {{ t('{a} semaines, {b} séances, environ {c} par semaine', { a: stats().weeks, b: stats().sessions, c: hours(stats().avgWeeklyMinutes) }) }}
             </span>
             @if (p.origin === 'perso') {
-              <span class="perso">Perso</span>
+              <span class="perso">{{ t('Perso') }}</span>
             }
           </div>
           @if (p.description) {
-            <p class="muted">{{ p.description }}</p>
+            <p class="muted">{{ t(p.description) }}</p>
           }
           <app-week-bars [stats]="stats()" [weeks]="p.weeks" [height]="80" [current]="currentWeek()" />
         </section>
@@ -53,44 +53,44 @@ interface SlotRow {
         @if (active()) {
           <section class="panel follow">
             <div class="row">
-              <b>En cours depuis le {{ startedAt() }}</b>
+              <b>{{ t('En cours depuis le {a}', { a: startedAt() }) }}</b>
               <span class="spacer"></span>
-              <span class="muted num">{{ completion()?.done }} faite(s), {{ completion()?.skipped }} sautée(s), {{ completion()?.total }} au total</span>
+              <span class="muted num">{{ t('{a} faite(s), {b} sautée(s), {c} au total', { a: completion()?.done, b: completion()?.skipped, c: completion()?.total }) }}</span>
             </div>
             <div class="progress"><i [style.width.%]="progressPct()"></i></div>
             @if (next(); as n) {
               <div class="row next">
                 <div>
-                  <div class="muted small">Prochaine séance : semaine {{ n.ref.week + 1 }}, séance {{ n.ref.slot + 1 }}</div>
-                  <div class="next-name">{{ n.workout?.name ?? 'Séance introuvable' }}</div>
+                  <div class="muted small">{{ t('Prochaine séance : semaine {a}, séance {b}', { a: n.ref.week + 1, b: n.ref.slot + 1 }) }}</div>
+                  <div class="next-name">{{ n.workout ? t(n.workout.name) : t('Séance introuvable') }}</div>
                 </div>
                 <span class="spacer"></span>
-                <button class="btn primary" (click)="start(n.ref)" [disabled]="!n.workout">Démarrer</button>
+                <button class="btn primary" (click)="start(n.ref)" [disabled]="!n.workout">{{ t('Démarrer') }}</button>
               </div>
             } @else {
               <div class="notice ok">
-                Programme terminé, bravo ! Tu peux le recommencer ou en choisir un autre.
+                {{ t('Programme terminé, bravo ! Tu peux le recommencer ou en choisir un autre.') }}
               </div>
             }
             <div class="row wrap">
               <button class="btn small ghost" (click)="restart()">
-                {{ confirm() === 'restart' ? 'Toucher encore pour recommencer à zéro' : 'Recommencer' }}
+                {{ confirm() === 'restart' ? t('Toucher encore pour recommencer à zéro') : t('Recommencer') }}
               </button>
               <button class="btn small danger" (click)="abandon()">
-                {{ confirm() === 'abandon' ? 'Toucher encore pour abandonner' : 'Abandonner le programme' }}
+                {{ confirm() === 'abandon' ? t('Toucher encore pour abandonner') : t('Abandonner le programme') }}
               </button>
             </div>
           </section>
         } @else {
           <section class="panel follow">
             @if (data.activeProgram(); as other) {
-              <p class="muted">Tu suis déjà « {{ other.name }} » : commencer celui-ci le remplacera (ton historique est conservé).</p>
+              <p class="muted">{{ t('Tu suis déjà « {a} » : commencer celui-ci le remplacera (ton historique est conservé).', { a: t(other.name) }) }}</p>
             }
             @if (stats().missing) {
-              <p class="notice error">Certaines séances de ce programme n'existent plus : modifie-le avant de le commencer.</p>
+              <p class="notice error">{{ t("Certaines séances de ce programme n'existent plus : modifie-le avant de le commencer.") }}</p>
             }
             <button class="btn primary big" (click)="begin()" [disabled]="stats().missing > 0">
-              {{ confirm() === 'begin' ? 'Toucher encore pour remplacer le programme en cours' : 'Commencer ce programme' }}
+              {{ confirm() === 'begin' ? t('Toucher encore pour remplacer le programme en cours') : t('Commencer ce programme') }}
             </button>
           </section>
         }
@@ -98,9 +98,9 @@ interface SlotRow {
         @for (w of weeks(); track $index; let wi = $index) {
           <section class="panel week" [class.current]="wi === currentWeek()">
             <div class="row whead">
-              <h3>Semaine {{ wi + 1 }}</h3>
+              <h3>{{ t('Semaine {a}', { a: wi + 1 }) }}</h3>
               @if (p.weeks[wi].recovery) {
-                <span class="tag">Récupération</span>
+                <span class="tag">{{ t('Récupération') }}</span>
               }
               <span class="spacer"></span>
               <span class="muted num">{{ stats().perWeek[wi].minutes }} min</span>
@@ -109,14 +109,14 @@ interface SlotRow {
               <div class="slot" [class.next]="r.isNext" [class.done]="r.state === 'done'" [class.skipped]="r.state === 'skipped'">
                 <span class="state" [attr.aria-label]="stateLabel(r.state)">{{ stateIcon(r.state) }}</span>
                 <div class="sinfo">
-                  <div class="sname">{{ r.ref.slot + 1 }}. {{ r.workout?.name ?? 'Séance introuvable' }}</div>
+                  <div class="sname">{{ r.ref.slot + 1 }}. {{ r.workout ? t(r.workout.name) : t('Séance introuvable') }}</div>
                   @if (r.workout; as wk) {
                     <div class="row smeta">
                       <span class="muted num">{{ minutes(wk) }} min</span>
                       @if (wk.category === 'seance') {
                         <app-level-badge [level]="rating(wk).level" [score]="rating(wk).score" />
                       } @else {
-                        <span class="tag">Test FTP</span>
+                        <span class="tag">{{ t('Test FTP') }}</span>
                       }
                     </div>
                   }
@@ -124,11 +124,11 @@ interface SlotRow {
                 @if (active()) {
                   <div class="sactions">
                     @if (r.state === 'todo') {
-                      <button class="btn small" (click)="skip(r.ref)">Sauter</button>
+                      <button class="btn small" (click)="skip(r.ref)">{{ t('Sauter') }}</button>
                       <button class="btn small" [class.primary]="r.isNext" [class.ghost]="!r.isNext" (click)="start(r.ref)"
-                        [disabled]="!r.workout">Démarrer</button>
+                        [disabled]="!r.workout">{{ t('Démarrer') }}</button>
                     } @else {
-                      <button class="btn small ghost" (click)="reset(r.ref)">{{ r.state === 'done' ? 'Décocher' : 'Rétablir' }}</button>
+                      <button class="btn small ghost" (click)="reset(r.ref)">{{ r.state === 'done' ? t('Décocher') : t('Rétablir') }}</button>
                     }
                   </div>
                 }
@@ -138,9 +138,9 @@ interface SlotRow {
         }
       </div>
     } @else {
-      <app-top-bar title="Programme" />
-      <div class="page"><p class="notice error">Programme introuvable.</p>
-        <a class="btn" routerLink="/programmes">Voir les programmes</a></div>
+      <app-top-bar [title]="t('Programme')" />
+      <div class="page"><p class="notice error">{{ t('Programme introuvable.') }}</p>
+        <a class="btn" routerLink="/programmes">{{ t('Voir les programmes') }}</a></div>
     }
   `,
   styles: `
@@ -264,6 +264,7 @@ interface SlotRow {
   `,
 })
 export class ProgramPage {
+  readonly t = inject(I18nService).t;
   readonly id = input.required<string>();
   readonly data = inject(DataService);
   private readonly programs = inject(ProgramsService);
@@ -335,7 +336,7 @@ export class ProgramPage {
   }
 
   stateLabel(s: SlotState): string {
-    return s === 'done' ? 'Faite' : s === 'skipped' ? 'Sautée' : 'À faire';
+    return s === 'done' ? tr('Faite') : s === 'skipped' ? tr('Sautée') : tr('À faire');
   }
 
   /** Les actions qui effacent quelque chose demandent une seconde pression. */

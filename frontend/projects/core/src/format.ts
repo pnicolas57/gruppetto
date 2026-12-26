@@ -1,4 +1,5 @@
-/** Formatage pour l'affichage (français). */
+/** Formatage pour l'affichage, selon la langue courante. */
+import { decimalSeparator, getLang, tr } from './i18n';
 
 export function formatDuration(totalSec: number): string {
   const s = Math.max(0, Math.round(totalSec));
@@ -10,17 +11,25 @@ export function formatDuration(totalSec: number): string {
 }
 
 export function formatDecimal(value: number, digits = 2): string {
-  return value.toFixed(digits).replace('.', ',');
+  return value.toFixed(digits).replace('.', decimalSeparator());
 }
 
+/** Date et heure : 25/12/2026 21:30 (fr, en), 25.12.2026 21:30 (de). */
 export function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => n.toString().padStart(2, '0');
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${formatDate(iso)} ${formatTime(iso)}`;
 }
 
 export function formatDate(iso: string): string {
-  return formatDateTime(iso).slice(0, 10);
+  const d = new Date(iso);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  const sep = getLang() === 'de' ? '.' : '/';
+  return `${pad(d.getDate())}${sep}${pad(d.getMonth() + 1)}${sep}${d.getFullYear()}`;
+}
+
+export function formatTime(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => n.toString().padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export const FEELINGS: readonly { value: number; label: string }[] = [
@@ -32,7 +41,7 @@ export const FEELINGS: readonly { value: number; label: string }[] = [
 ];
 
 export function feelingLabel(value: number | null): string {
-  return FEELINGS.find((f) => f.value === value)?.label ?? 'non renseignée';
+  return tr(FEELINGS.find((f) => f.value === value)?.label ?? 'non renseignée');
 }
 
 /** Compare deux versions « vX.Y.Z ». Renvoie > 0 si a est plus récente que b. */

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
 import { Location } from '@angular/common';
 import { SensorPills } from './sensor-pills';
+import { I18nService } from '../services/i18n.service';
 
 /** Barre du haut : retour, titre, état des capteurs. */
 @Component({
@@ -10,7 +11,7 @@ import { SensorPills } from './sensor-pills';
   template: `
     <header>
       @if (back()) {
-        <button class="btn small ghost" (click)="location.back()" aria-label="Retour">‹ Retour</button>
+        <button class="btn small ghost" (click)="location.back()" [attr.aria-label]="t('Retour')">{{ t('‹ Retour') }}</button>
       }
       <h1>{{ title() }}</h1>
       <span class="spacer"></span>
@@ -53,6 +54,7 @@ import { SensorPills } from './sensor-pills';
   `,
 })
 export class TopBar {
+  readonly t = inject(I18nService).t;
   readonly title = input.required<string>();
   readonly back = input(true);
   readonly location = inject(Location);

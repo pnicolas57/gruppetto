@@ -9,8 +9,7 @@ import {
   courseTitle,
   estimateCourseTime,
   formatDateTime,
-  formatDuration,
-} from '@gruppetto/core';
+  formatDuration, formatDecimal } from '@gruppetto/core';
 import { CoursePlayerService } from '../services/course-player.service';
 import { DataService } from '../services/data.service';
 import { DeviceService } from '../services/device.service';
@@ -18,6 +17,7 @@ import { SensorsService } from '../services/sensors.service';
 import { ElevationProfile } from '../shared/elevation-profile';
 import { Stepper } from '../shared/stepper';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 /** Détail d'un circuit avant de le rouler : profil, chiffres, réglage des pentes et records. */
 @Component({
@@ -29,9 +29,9 @@ import { TopBar } from '../shared/top-bar';
     @if (course(); as c) {
       <div class="page grid">
         <div class="row head">
-          <p class="muted desc">{{ c.description }}</p>
+          <p class="muted desc">{{ t(c.description) }}</p>
           @if (c.kind === 'genere') {
-            <button class="btn small ghost" (click)="copyCode(c.id)">{{ copied() ? 'Code copié !' : 'Copier le code ' + c.id }}</button>
+            <button class="btn small ghost" (click)="copyCode(c.id)">{{ copied() ? t('Code copié !') : t('Copier le code ') + c.id }}</button>
           }
         </div>
 
@@ -39,8 +39,8 @@ import { TopBar } from '../shared/top-bar';
           <app-elevation-profile [course]="c" [height]="profileHeight()" />
           @if (c.reconstructed) {
             <p class="muted small">
-              Profil reconstitué à partir des données publiques {{ c.kind === 'chrono' ? 'du parcours' : 'de la montée' }}
-              (longueur, dénivelé, pentes par portion) : fidèle dans l'ensemble, sans le détail de chaque virage.
+              {{ t('Profil reconstitué à partir des données publiques {a}', { a: c.kind === 'chrono' ? t('du parcours') : t('de la montée') }) }}
+              {{ t("(longueur, dénivelé, pentes par portion) : fidèle dans l'ensemble, sans le détail de chaque virage.") }}
             </p>
           }
         </section>
@@ -48,57 +48,55 @@ import { TopBar } from '../shared/top-bar';
         @if (c.winner; as w) {
           <section class="panel winner">
             <div>
-              <div class="muted">Temps du vainqueur, {{ c.event }}</div>
+              <div class="muted">{{ t('Temps du vainqueur, {a}', { a: t(c.event) }) }}</div>
               <div class="wtime"><b class="num">{{ fmt(w.timeSec) }}</b> {{ w.rider }}</div>
             </div>
             <span class="spacer"></span>
             <div class="muted num right">
-              {{ dec(stats().distanceM / w.timeSec * 3.6) }} km/h de moyenne<br />
-              <small>sur un vélo de chrono, en position aérodynamique</small>
+              {{ t('{a} km/h de moyenne', { a: dec(stats().distanceM / w.timeSec * 3.6) }) }}<br />
+              <small>{{ t('sur un vélo de chrono, en position aérodynamique') }}</small>
             </div>
           </section>
         }
 
         <section class="stats">
-          <div class="panel stat"><span>Distance</span><b class="num">{{ km(stats().distanceM) }} km</b></div>
-          <div class="panel stat"><span>Dénivelé +</span><b class="num">{{ stats().gainM }} m</b></div>
-          <div class="panel stat"><span>Pente des montées</span><b class="num">{{ dec(stats().avgClimbGrade) }} %</b></div>
-          <div class="panel stat"><span>Pente max</span><b class="num">{{ dec(stats().maxGrade) }} %</b></div>
-          <div class="panel stat"><span>Altitude</span><b class="num">{{ stats().startEle }} → {{ stats().topEle }} m</b></div>
+          <div class="panel stat"><span>{{ t('Distance') }}</span><b class="num">{{ km(stats().distanceM) }} km</b></div>
+          <div class="panel stat"><span>{{ t('Dénivelé +') }}</span><b class="num">{{ stats().gainM }} m</b></div>
+          <div class="panel stat"><span>{{ t('Pente des montées') }}</span><b class="num">{{ dec(stats().avgClimbGrade) }} %</b></div>
+          <div class="panel stat"><span>{{ t('Pente max') }}</span><b class="num">{{ dec(stats().maxGrade) }} %</b></div>
+          <div class="panel stat"><span>{{ t('Altitude') }}</span><b class="num">{{ t('{a} → {b} m', { a: stats().startEle, b: stats().topEle }) }}</b></div>
           <div class="panel stat">
-            <span>Temps estimé</span>
+            <span>{{ t('Temps estimé') }}</span>
             <b class="num">{{ fmt(estimate().time) }}</b>
-            <small class="muted num">à {{ estimate().watts }} W ({{ estimate().kg }} kg)</small>
+            <small class="muted num">{{ t('à {a} W ({b} kg)', { a: estimate().watts, b: estimate().kg }) }}</small>
           </div>
         </section>
 
         <section class="panel setup">
           <app-stepper
-            label="Pentes ressenties"
+            [label]="t('Pentes ressenties')"
             [text]="data.feltPct() + ' %'"
             (dec)="data.setFeltPct(data.feltPct() - 10)"
             (inc)="data.setFeltPct(data.feltPct() + 10)"
           />
           <p class="muted small explain">
-            À 100 %, le home trainer reproduit la vraie pente. En dessous, les montées sont adoucies (à 50 %, un
-            passage à 10 % se pédale comme du 5 %) ; ta vitesse reste calculée sur la vraie pente. Les records ne se
-            comparent qu'à réglage égal.
+            {{ t("À 100 %, le home trainer reproduit la vraie pente. En dessous, les montées sont adoucies (à 50 %, un passage à 10 % se pédale comme du 5 %) ; ta vitesse reste calculée sur la vraie pente. Les records ne se comparent qu'à réglage égal.") }}
             @if (stats().maxGrade * data.feltPct() / 100 > maxGrade) {
-              Au-delà de {{ maxGrade }} %, le Kickr Core plafonne la résistance.
+              {{ t('Au-delà de {a} %, le Kickr Core plafonne la résistance.', { a: maxGrade }) }}
             }
             @if (!data.weightKg()) {
-              Indique ton poids dans les réglages pour une vitesse plus juste (75 kg par défaut).
+              {{ t('Indique ton poids dans les réglages pour une vitesse plus juste (75 kg par défaut).') }}
             }
           </p>
           <span class="spacer"></span>
-          <button class="btn primary go" (click)="start()">Démarrer</button>
+          <button class="btn primary go" (click)="start()">{{ t('Démarrer') }}</button>
         </section>
         @if (sensors.trainerState() !== 'connecte') {
-          <p class="notice error">Le home trainer n'est pas connecté : le circuit démarrera dès qu'il le sera.</p>
+          <p class="notice error">{{ t("Le home trainer n'est pas connecté : le circuit démarrera dès qu'il le sera.") }}</p>
         }
 
         <section class="panel">
-          <h3>Mes temps à {{ data.feltPct() }} %</h3>
+          <h3>{{ t('Mes temps à {a} %', { a: data.feltPct() }) }}</h3>
           @if (records().length) {
             <table class="records">
               @for (r of records(); track r.sessionId; let i = $index) {
@@ -106,30 +104,30 @@ import { TopBar } from '../shared/top-bar';
                   <td class="rank num">{{ i + 1 }}</td>
                   <td class="num"><a [routerLink]="['/seance', r.sessionId]">{{ fmt(r.timeSec) }}</a></td>
                   <td class="muted">{{ date(r.date) }}</td>
-                  <td class="muted num">{{ r.avgPower !== null ? r.avgPower + ' W moy.' : '' }}</td>
+                  <td class="muted num">{{ r.avgPower !== null ? r.avgPower + t(' W moy.') : '' }}</td>
                 </tr>
               }
             </table>
           } @else {
-            <p class="muted">Aucun passage terminé à ce réglage pour l'instant.</p>
+            <p class="muted">{{ t("Aucun passage terminé à ce réglage pour l'instant.") }}</p>
           }
           @if (otherCount()) {
-            <p class="muted small">{{ otherCount() }} autre(s) passage(s) terminé(s) avec un autre réglage des pentes.</p>
+            <p class="muted small">{{ t('{a} autre(s) passage(s) terminé(s) avec un autre réglage des pentes.', { a: otherCount() }) }}</p>
           }
         </section>
 
         @if (c.kind === 'perso') {
           <section class="panel row remove">
-            <p class="muted small">Supprimer ce circuit le retire de « Mes circuits ». Tes séances déjà faites restent dans l'historique.</p>
+            <p class="muted small">{{ t("Supprimer ce circuit le retire de « Mes circuits ». Tes séances déjà faites restent dans l'historique.") }}</p>
             <span class="spacer"></span>
             <button class="btn danger" (click)="remove(c.id)">
-              {{ confirmRemove() ? 'Toucher encore pour supprimer' : 'Supprimer ce circuit' }}
+              {{ confirmRemove() ? t('Toucher encore pour supprimer') : t('Supprimer ce circuit') }}
             </button>
           </section>
         }
       </div>
     } @else {
-      <div class="page"><p class="notice error">Circuit introuvable.</p></div>
+      <div class="page"><p class="notice error">{{ t('Circuit introuvable.') }}</p></div>
     }
   `,
   styles: `
@@ -258,6 +256,7 @@ import { TopBar } from '../shared/top-bar';
   `,
 })
 export class CircuitPage implements OnInit {
+  readonly t = inject(I18nService).t;
   readonly id = input.required<string>();
 
   readonly data = inject(DataService);
@@ -268,8 +267,8 @@ export class CircuitPage implements OnInit {
   readonly maxGrade = TRAINER_MAX_GRADE;
   readonly fmt = formatDuration;
   readonly date = formatDateTime;
-  readonly dec = (v: number) => v.toFixed(1).replace('.', ',');
-  readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
+  readonly dec = (v: number) => formatDecimal(v, 1);
+  readonly km = (m: number) => formatDecimal(m / 1000, 1);
   readonly copied = signal(false);
   readonly confirmRemove = signal(false);
   private readonly router = inject(Router);

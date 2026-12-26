@@ -1,6 +1,6 @@
 # Consignes pour Claude — dépôt gruppetto
 
-- Réponses et textes de l'interface en français.
+- Réponses en français ; textes de l'interface écrits en français puis traduits (voir Multilingue).
 - Ne jamais lancer de développement (code, workflows, builds, tags) sans un « go » explicite de Pierre.
 - Le suivi du projet (décisions, périmètre des versions) est dans le projet Claude « Application Velo » :
   `claude/suivi_projet_velo.md`.
@@ -32,3 +32,8 @@
 - Circuits importés (core/course-import.ts) : GPX et TCX lus sans DOM, altitude lissée, format interne
   `CustomCourseDoc` versionné (profil tous les 50 m), identifiants `perso-…`, table custom_courses et
   sauvegarde. « Ouvrir avec » Android : IncomingFilePlugin.java + filtres d'intent du manifeste.
+- Multilingue (core/i18n.ts) : français, anglais, allemand. Le texte français sert de clé : t('…') dans les
+  écrans, tr('…') dans la librairie, _t('…') pour un texte affiché plus tard. Paramètres {nom} ; les nombres
+  d'un texte sans traduction exacte sont cherchés comme modèle {0}, {1}… Chaque nouveau texte (écran,
+  séance, programme, circuit) reçoit sa traduction dans i18n-en.ts et i18n-de.ts (test dédié). Changer de
+  langue recharge l'appli. Vérifier les mots allemands longs sur téléphone.

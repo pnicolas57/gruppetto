@@ -1,5 +1,6 @@
 import { Session } from './model';
 import { advance, riderModel } from './physics';
+import { _t, tr } from './i18n';
 
 /**
  * Circuits avec relief, joués en mode simulation : la pente est envoyée au home trainer et la vitesse
@@ -224,7 +225,7 @@ export const FAMOUS_CLIMBS: readonly Course[] = [
   {
     id: 'galibier-lautaret',
     name: 'Col du Galibier',
-    from: 'le col du Lautaret',
+    from: _t('le col du Lautaret'),
     description:
       "Par le col du Lautaret, le versant sud : plus court et régulier, autour de 6 à 7 % face aux glaciers de la Meije, avant un dernier kilomètre à plus de 10 % après le tunnel.",
     kind: 'celebre',
@@ -370,7 +371,7 @@ export const FAMOUS_CHRONOS: readonly Course[] = [
   },
   {
     id: 'chrono-jo-paris-2024',
-    name: 'Chrono des JO de Paris',
+    name: _t('Chrono des JO de Paris'),
     event: 'Jeux olympiques 2024',
     description:
       "Le contre-la-montre olympique de 2024, sous la pluie, des Invalides au bois de Vincennes et retour au pont Alexandre-III : un parcours presque plat, avec quelques faux plats, gagné par Remco Evenepoel devant Filippo Ganna.",
@@ -556,7 +557,7 @@ export function randomSeed(random = Math.random): number {
   return Math.floor(random() * 10000);
 }
 
-const LEVEL_LABELS = ['', 'facile', 'moyen', 'difficile'];
+const LEVEL_LABELS = ['', _t('facile'), _t('moyen'), _t('difficile')];
 
 export function generateCourse(spec: GeneratedSpec): Course {
   const r = rng(hash(courseCode(spec)));
@@ -612,8 +613,11 @@ export function generateCourse(spec: GeneratedSpec): Course {
   const code = courseCode(spec);
   return {
     id: code,
-    name: `${t.label} ${LEVEL_LABELS[spec.level]} n° ${spec.seed}`,
-    description: `${t.description} Code ${code} : le même code redonne toujours ce circuit, pour comparer tes temps.`,
+    name: tr('{type} {level} n° {seed}', { type: tr(t.label), level: tr(LEVEL_LABELS[spec.level]), seed: spec.seed }),
+    description: tr('{desc} Code {code} : le même code redonne toujours ce circuit, pour comparer tes temps.', {
+      desc: tr(t.description),
+      code,
+    }),
     kind: 'genere',
     points: profileFromSections(Math.round(between(150, 600)), sections, 300),
   };
@@ -621,8 +625,8 @@ export function generateCourse(spec: GeneratedSpec): Course {
 
 /** Nom complet d'un circuit : « Col du Tourmalet par Luz-Saint-Sauveur ». */
 export function courseTitle(c: Course): string {
-  if (c.from) return `${c.name} par ${c.from}`;
-  if (c.event) return `${c.name} (${c.event})`;
+  if (c.from) return tr('{name} par {from}', { name: tr(c.name), from: tr(c.from) });
+  if (c.event) return `${tr(c.name)} (${tr(c.event)})`;
   return c.name;
 }
 

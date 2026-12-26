@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatDate } from '@gruppetto/core';
+import { formatDate, tr, LANGS, Lang, _t } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { LogService } from '../services/log.service';
 import { DiagnosticsService } from '../services/diagnostics.service';
@@ -12,12 +12,13 @@ import { DeviceService } from '../services/device.service';
 import { UpdateService } from '../services/update.service';
 import { THEMES } from '../services/data.service';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 const SOURCE_LABEL: Record<string, string> = {
-  manuel: 'saisie',
-  estimation: 'estimation',
-  rampe: 'test rampe',
-  '20min': 'test 20 min',
+  manuel: _t('saisie'),
+  estimation: _t('estimation'),
+  rampe: _t('test rampe'),
+  '20min': _t('test 20 min'),
 };
 
 /** Plugin natif (AppExitPlugin.java) : ferme l'appli et arrête son processus. */
@@ -31,90 +32,104 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
   imports: [TopBar, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Réglages" />
+    <app-top-bar [title]="t('Réglages')" />
     <div class="page cols">
       <div class="grid">
         <section class="panel grid">
-          <h2>Moi</h2>
+          <h2>{{ t('Moi') }}</h2>
           <label class="field">
-            FTP (W)
+            {{ t('FTP (W)') }}
             <div class="row">
               <input type="number" inputmode="numeric" [value]="data.ftp()" #ftp min="50" max="600" />
-              <button class="btn" (click)="saveFtp(ftp.valueAsNumber)">Enregistrer</button>
+              <button class="btn" (click)="saveFtp(ftp.valueAsNumber)">{{ t('Enregistrer') }}</button>
             </div>
           </label>
           <label class="field">
-            Poids (kg) — pour les W/kg et la simulation de relief
+            {{ t('Poids (kg) — pour les W/kg et la simulation de relief') }}
             <div class="row">
               <input type="number" inputmode="decimal" [value]="data.weightKg() ?? ''" #weight min="30" max="250" />
-              <button class="btn" (click)="saveWeight(weight.valueAsNumber)">Enregistrer</button>
+              <button class="btn" (click)="saveWeight(weight.valueAsNumber)">{{ t('Enregistrer') }}</button>
             </div>
           </label>
           @if (saved()) {
             <p class="notice ok">{{ saved() }}</p>
           }
           <div>
-            <div class="muted small">Historique de la FTP</div>
+            <div class="muted small">{{ t('Historique de la FTP') }}</div>
             <ul class="ftp-history">
               @for (e of history(); track e.id) {
-                <li class="num">{{ day(e.date) }} — <b>{{ e.ftp }} W</b> <span class="muted">({{ src(e.source) }})</span></li>
+                <li class="num">{{ day(e.date) }} — <b>{{ e.ftp }} W</b> <span class="muted">({{ t(src(e.source)) }})</span></li>
               }
             </ul>
           </div>
         </section>
 
         <section class="panel grid">
-          <h2>Apparence</h2>
+          <h2>{{ t('Langue') }}</h2>
+          <div class="langs" role="group" [attr.aria-label]="t('Langue')">
+            @for (l of langs; track l.id) {
+              <button class="btn" [class.primary]="i18n.lang() === l.id" [attr.aria-pressed]="i18n.lang() === l.id" [attr.lang]="l.id" (click)="changeLang(l.id)">
+                {{ l.label }}
+              </button>
+            }
+          </div>
+          @if (langMessage(); as m) {
+            <p class="muted">{{ m }}</p>
+          }
+        </section>
+
+        <section class="panel grid">
+          <h2>{{ t('Apparence') }}</h2>
           <div class="themes">
-            @for (t of themes; track t.id) {
-              <button class="theme" [class.on]="data.theme() === t.id" (click)="data.setTheme(t.id)" [attr.aria-pressed]="data.theme() === t.id">
+            @for (th of themes; track th.id) {
+              <button class="theme" [class.on]="data.theme() === th.id" (click)="data.setTheme(th.id)" [attr.aria-pressed]="data.theme() === th.id">
                 <span class="swatch" aria-hidden="true">
-                  @for (c of t.swatches; track $index) {
-                    <i [style.background]="c" [style.border-radius]="t.corner"></i>
+                  @for (c of th.swatches; track $index) {
+                    <i [style.background]="c" [style.border-radius]="th.corner"></i>
                   }
                 </span>
-                <b>{{ t.label }}</b>
-                <span class="muted">{{ t.description }}</span>
+                <b>{{ t(th.label) }}</b>
+                <span class="muted">{{ t(th.description) }}</span>
               </button>
             }
           </div>
         </section>
 
         <section class="panel grid">
-          <h2>Capteurs</h2>
-          <a class="btn" routerLink="/capteurs">Gérer le home trainer et la ceinture cardio</a>
+          <h2>{{ t('Capteurs') }}</h2>
+          <a class="btn" routerLink="/capteurs">{{ t('Gérer le home trainer et la ceinture cardio') }}</a>
         </section>
 
         <section class="panel grid">
-          <h2>Contexte pour Claude</h2>
+          <h2>{{ t('Contexte pour Claude') }}</h2>
           <p class="muted small">
-            Ajouté à la fin du résumé « Copier pour Claude » : ta forme, tes objectifs, tes contraintes…
+            {{ t('Ajouté à la fin du résumé « Copier pour Claude » : ta forme, tes objectifs, tes contraintes…') }}
           </p>
           <textarea rows="3" #ctx [value]="data.claudeContext()"
-            placeholder="Ex. : je reprends le vélo après une longue pause, objectif 3 séances par semaine."></textarea>
-          <button class="btn" (click)="saveContext(ctx.value)">Enregistrer</button>
+            [placeholder]="t('Ex. : je reprends le vélo après une longue pause, objectif 3 séances par semaine.')"></textarea>
+          <button class="btn" (click)="saveContext(ctx.value)">{{ t('Enregistrer') }}</button>
           @if (contextSaved()) {
-            <p class="notice ok">Contexte enregistré.</p>
+            <p class="notice ok">{{ t('Contexte enregistré.') }}</p>
           }
         </section>
       </div>
 
       <div class="grid">
         <section class="panel grid">
-          <h2>Application</h2>
+          <h2>{{ t('Application') }}</h2>
           <div class="row">
-            <span>Version installée : <b class="num">{{ update.currentVersion() }}</b></span>
+            <span>{{ t('Version installée :') }} <b class="num">{{ update.currentVersion() }}</b></span>
             <span class="spacer"></span>
             <button class="btn" (click)="update.check()" [disabled]="update.checking()">
-              {{ update.checking() ? 'Recherche…' : 'Rechercher une mise à jour' }}
+              {{ update.checking() ? t('Recherche…') : t('Rechercher une mise à jour') }}
             </button>
           </div>
           @if (update.latest(); as l) {
             @if (update.updateAvailable()) {
               <div class="notice ok">
-                <b>Version {{ l.version }} disponible</b>
+                <b>{{ t('Version {a} disponible', { a: l.version }) }}</b>
                 @if (l.sizeMb) {
-                  <span> ({{ l.sizeMb }} Mo)</span>
+                  <span> {{ t('({a} Mo)', { a: l.sizeMb }) }}</span>
                 }
                 @if (l.notes) {
                   <pre class="notes">{{ l.notes }}</pre>
@@ -122,12 +137,12 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
               </div>
               @if (update.downloading()) {
                 <div class="progress"><i [style.width.%]="update.progress()"></i></div>
-                <div class="muted num">Téléchargement… {{ update.progress() }} %</div>
+                <div class="muted num">{{ t('Téléchargement… {a} %', { a: update.progress() }) }}</div>
               } @else {
-                <button class="btn primary" (click)="update.install()">Installer la version {{ l.version }}</button>
+                <button class="btn primary" (click)="update.install()">{{ t('Installer la version {a}', { a: l.version }) }}</button>
               }
             } @else {
-              <p class="muted">Tu as la dernière version ({{ l.version }}).</p>
+              <p class="muted">{{ t('Tu as la dernière version ({a}).', { a: l.version }) }}</p>
             }
           }
           @if (update.error(); as err) {
@@ -136,28 +151,26 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
         </section>
 
         <section class="panel grid">
-          <h2>Signaler un problème</h2>
+          <h2>{{ t('Signaler un problème') }}</h2>
           <p class="muted small">
-            Décris ce qui s'est passé, puis envoie le rapport (il contient la version, l'appareil, l'état des
-            capteurs et les derniers événements, mais aucune séance).
+            {{ t("Décris ce qui s'est passé, puis envoie le rapport (il contient la version, l'appareil, l'état des capteurs et les derniers événements, mais aucune séance).") }}
           </p>
-          <textarea rows="3" #problem placeholder="Ex. : le home trainer s'est déconnecté au milieu de la séance Paliers."></textarea>
+          <textarea rows="3" #problem [placeholder]="t('Ex. : le home trainer s\\'est déconnecté au milieu de la séance Paliers.')"></textarea>
           <div class="row wrap-row">
-            <button class="btn" (click)="copyReport(problem.value)">{{ reportCopied() ? 'Rapport copié !' : 'Copier le rapport' }}</button>
-            <button class="btn ghost" (click)="shareReport(problem.value)">Partager…</button>
+            <button class="btn" (click)="copyReport(problem.value)">{{ reportCopied() ? t('Rapport copié !') : t('Copier le rapport') }}</button>
+            <button class="btn ghost" (click)="shareReport(problem.value)">{{ t('Partager…') }}</button>
           </div>
         </section>
 
         <section class="panel grid">
-          <h2>Sauvegarde</h2>
+          <h2>{{ t('Sauvegarde') }}</h2>
           <p class="muted small">
-            En attendant le serveur, exporte régulièrement tes données dans un fichier (Drive, mail…). Tu pourras
-            les restaurer sur cette tablette ou une autre.
+            {{ t('En attendant le serveur, exporte régulièrement tes données dans un fichier (Drive, mail…). Tu pourras les restaurer sur cette tablette ou une autre.') }}
           </p>
           <div class="row">
-            <button class="btn" (click)="backup()">Exporter mes données</button>
+            <button class="btn" (click)="backup()">{{ t('Exporter mes données') }}</button>
             <button class="btn ghost" (click)="restore()">
-              {{ confirmRestore() ? 'Toucher encore : tout sera remplacé' : 'Restaurer un fichier' }}
+              {{ confirmRestore() ? t('Toucher encore : tout sera remplacé') : t('Restaurer un fichier') }}
             </button>
           </div>
           @if (backupMessage(); as m) {
@@ -166,15 +179,15 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
         </section>
 
         <section class="panel grid">
-          <h2>Quitter l'application</h2>
+          <h2>{{ t("Quitter l'application") }}</h2>
           <p class="muted small">
-            Déconnecte le home trainer et la ceinture, puis ferme Gruppetto (rien ne continue en arrière-plan).
+            {{ t('Déconnecte le home trainer et la ceinture, puis ferme Gruppetto (rien ne continue en arrière-plan).') }}
           </p>
           @if (quitMessage(); as m) {
             <p class="notice error">{{ m }}</p>
           }
           <button class="btn danger" (click)="quit()" [disabled]="quitting()">
-            {{ quitting() ? 'Fermeture…' : confirmQuit() ? 'Toucher encore pour quitter' : 'Quitter Gruppetto' }}
+            {{ quitting() ? t('Fermeture…') : confirmQuit() ? t('Toucher encore pour quitter') : t('Quitter Gruppetto') }}
           </button>
         </section>
       </div>
@@ -189,6 +202,14 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
     }
     h2 {
       font-size: 26px;
+    }
+    .langs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .langs .btn {
+      flex: 1 1 160px;
     }
     .themes {
       display: grid;
@@ -214,6 +235,8 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
       padding: 12px;
     }
     .theme b {
+      overflow-wrap: anywhere;
+      hyphens: auto;
       font-size: 20px;
     }
     .theme .muted {
@@ -282,8 +305,12 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
   `,
 })
 export class SettingsPage {
+  readonly i18n = inject(I18nService);
+  readonly t = this.i18n.t;
   readonly data = inject(DataService);
   readonly themes = THEMES;
+  readonly langs = LANGS;
+  readonly langMessage = signal<string | null>(null);
   readonly update = inject(UpdateService);
   private readonly device = inject(DeviceService);
   private readonly diagnostics = inject(DiagnosticsService);
@@ -294,14 +321,25 @@ export class SettingsPage {
   readonly quitMessage = signal<string | null>(null);
   readonly quitting = signal(false);
 
+  /** Change la langue puis recharge l'appli : tous les textes (calculés ou non) repartent dans la nouvelle langue. */
+  async changeLang(lang: Lang): Promise<void> {
+    if (lang === this.i18n.lang()) return;
+    if (this.player.active) {
+      this.langMessage.set(tr('Une séance est en cours : termine-la avant de changer de langue.'));
+      return;
+    }
+    await this.data.setLang(lang);
+    location.reload();
+  }
+
   async quit(): Promise<void> {
     this.quitMessage.set(null);
     if (this.player.active) {
-      this.quitMessage.set("Une séance est en cours : termine-la avant de quitter l'application.");
+      this.quitMessage.set(tr("Une séance est en cours : termine-la avant de quitter l'application."));
       return;
     }
     if (!this.device.native) {
-      this.quitMessage.set("Dans un navigateur, il suffit de fermer l'onglet.");
+      this.quitMessage.set(tr("Dans un navigateur, il suffit de fermer l'onglet."));
       return;
     }
     if (!this.confirmQuit()) {
@@ -357,15 +395,15 @@ export class SettingsPage {
   }
 
   async saveFtp(v: number): Promise<void> {
-    if (!Number.isFinite(v) || v < 50 || v > 600) return this.flash('FTP invalide (entre 50 et 600 W).');
+    if (!Number.isFinite(v) || v < 50 || v > 600) return this.flash(tr('FTP invalide (entre 50 et 600 W).'));
     await this.data.setFtp(v, 'manuel');
-    this.flash(`FTP enregistrée : ${Math.round(v)} W. Les zones et les séances sont recalculées.`);
+    this.flash(tr('FTP enregistrée : {w} W. Les zones et les séances sont recalculées.', { w: Math.round(v) }));
   }
 
   async saveWeight(v: number): Promise<void> {
-    if (!Number.isFinite(v) || v < 30 || v > 250) return this.flash('Poids invalide.');
+    if (!Number.isFinite(v) || v < 30 || v > 250) return this.flash(tr('Poids invalide.'));
     await this.data.setWeight(Math.round(v * 10) / 10);
-    this.flash('Poids enregistré.');
+    this.flash(tr('Poids enregistré.'));
   }
 
   async backup(): Promise<void> {
@@ -373,9 +411,9 @@ export class SettingsPage {
       const data = await this.data.exportBackup();
       const name = `gruppetto-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
       await this.device.shareJson(name, JSON.stringify(data));
-      this.backupMessage.set({ text: `${data.sessions.length} séance(s) exportée(s).`, error: false });
+      this.backupMessage.set({ text: tr('{n} séance(s) exportée(s).', { n: data.sessions.length }), error: false });
     } catch (e) {
-      this.backupMessage.set({ text: `Export impossible : ${String(e)}`, error: true });
+      this.backupMessage.set({ text: tr('Export impossible : {e}', { e: String(e) }), error: true });
     }
   }
 
@@ -390,9 +428,9 @@ export class SettingsPage {
     if (!content) return;
     try {
       const n = await this.data.importBackup(JSON.parse(content));
-      this.backupMessage.set({ text: `Restauration terminée : ${n} séance(s).`, error: false });
+      this.backupMessage.set({ text: tr('Restauration terminée : {n} séance(s).', { n }), error: false });
     } catch (e) {
-      this.backupMessage.set({ text: `Restauration impossible : ${String(e)}`, error: true });
+      this.backupMessage.set({ text: tr('Restauration impossible : {e}', { e: String(e) }), error: true });
     }
   }
 }

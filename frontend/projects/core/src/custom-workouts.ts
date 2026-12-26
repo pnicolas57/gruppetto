@@ -1,5 +1,6 @@
 import { Segment, SegmentKind, Workout, WorkoutType } from './model';
 import { rateWorkout } from './difficulty';
+import { tr } from './i18n';
 
 /**
  * Format interne des séances perso (créées dans l'éditeur, et plus tard importées).
@@ -168,28 +169,28 @@ export const EDITOR_LIMITS = {
 export function validateCustomWorkout(doc: Pick<CustomWorkoutDoc, 'name' | 'blocks'>): string[] {
   const errors: string[] = [];
   const L = EDITOR_LIMITS;
-  if (!doc.name.trim()) errors.push('Donne un nom à la séance.');
-  if (doc.name.trim().length > L.maxName) errors.push(`Le nom est trop long (${L.maxName} caractères au maximum).`);
-  if (doc.blocks.length === 0) errors.push('Ajoute au moins un bloc.');
+  if (!doc.name.trim()) errors.push(tr('Donne un nom à la séance.'));
+  if (doc.name.trim().length > L.maxName) errors.push(tr('Le nom est trop long ({n} caractères au maximum).', { n: L.maxName }));
+  if (doc.blocks.length === 0) errors.push(tr('Ajoute au moins un bloc.'));
   const pctOk = (p: number) => p >= L.minPct - 1e-9 && p <= L.maxPct + 1e-9;
   const durOk = (d: number) => d >= L.minBlockSec;
   doc.blocks.forEach((b, i) => {
-    const n = `Bloc ${i + 1}`;
+    const n = tr('Bloc {n}', { n: i + 1 });
     if (b.kind === 'steady') {
-      if (!durOk(b.durationSec)) errors.push(`${n} : durée trop courte.`);
-      if (!pctOk(b.pct)) errors.push(`${n} : intensité hors limites (30 à 200 %).`);
+      if (!durOk(b.durationSec)) errors.push(tr('{n} : durée trop courte.', { n }));
+      if (!pctOk(b.pct)) errors.push(tr('{n} : intensité hors limites (30 à 200 %).', { n }));
     } else if (b.kind === 'ramp') {
-      if (!durOk(b.durationSec)) errors.push(`${n} : durée trop courte.`);
-      if (!pctOk(b.from) || !pctOk(b.to)) errors.push(`${n} : intensité hors limites (30 à 200 %).`);
+      if (!durOk(b.durationSec)) errors.push(tr('{n} : durée trop courte.', { n }));
+      if (!pctOk(b.from) || !pctOk(b.to)) errors.push(tr('{n} : intensité hors limites (30 à 200 %).', { n }));
     } else {
-      if (b.times < 1 || b.times > L.maxTimes) errors.push(`${n} : nombre de répétitions entre 1 et ${L.maxTimes}.`);
-      if (!durOk(b.work.durationSec) || !durOk(b.rest.durationSec)) errors.push(`${n} : durée trop courte.`);
-      if (!pctOk(b.work.pct) || !pctOk(b.rest.pct)) errors.push(`${n} : intensité hors limites (30 à 200 %).`);
+      if (b.times < 1 || b.times > L.maxTimes) errors.push(tr('{n} : nombre de répétitions entre 1 et {max}.', { n, max: L.maxTimes }));
+      if (!durOk(b.work.durationSec) || !durOk(b.rest.durationSec)) errors.push(tr('{n} : durée trop courte.', { n }));
+      if (!pctOk(b.work.pct) || !pctOk(b.rest.pct)) errors.push(tr('{n} : intensité hors limites (30 à 200 %).', { n }));
     }
   });
   const total = blocksDuration(doc.blocks);
-  if (doc.blocks.length && total < L.minTotalSec) errors.push('La séance doit durer au moins 5 minutes.');
-  if (total > L.maxTotalSec) errors.push('La séance ne peut pas dépasser 4 heures.');
+  if (doc.blocks.length && total < L.minTotalSec) errors.push(tr('La séance doit durer au moins 5 minutes.'));
+  if (total > L.maxTotalSec) errors.push(tr('La séance ne peut pas dépasser 4 heures.'));
   return errors;
 }
 
@@ -230,7 +231,7 @@ export function duplicateWorkout(w: Workout, id: string, now: string): CustomWor
   return {
     format: CUSTOM_WORKOUT_FORMAT,
     id,
-    name: `${w.name} (copie)`.slice(0, EDITOR_LIMITS.maxName),
+    name: tr('{name} (copie)', { name: tr(w.name) }).slice(0, EDITOR_LIMITS.maxName),
     description: w.description,
     type: w.type === 'test' || w.type === 'libre' ? 'endurance' : w.type,
     blocks: segmentsToBlocks(w.segments),

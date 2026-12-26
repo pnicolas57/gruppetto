@@ -4,26 +4,26 @@ import { zoneFor } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { PlayerService } from '../services/player.service';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 @Component({
   selector: 'app-free-ride',
   imports: [TopBar],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Sortie libre" />
+    <app-top-bar [title]="t('Sortie libre')" />
     <div class="page">
       <section class="panel box">
         <p class="muted">
-          Choisis une puissance de départ. Tu pourras l'ajuster de 10 W en 10 W pendant la sortie, qui dure
-          aussi longtemps que tu veux.
+          {{ t("Choisis une puissance de départ. Tu pourras l'ajuster de 10 W en 10 W pendant la sortie, qui dure aussi longtemps que tu veux.") }}
         </p>
         <div class="picker">
           <button class="btn" (click)="change(-10)">−10</button>
           <div class="value num" [style.color]="color()">{{ watts() }} <small>W</small></div>
           <button class="btn" (click)="change(10)">+10</button>
         </div>
-        <div class="muted center">{{ pct() }} % de ta FTP — zone {{ zone().zone }} ({{ zone().name }})</div>
-        <button class="btn primary go" (click)="start()">Démarrer la sortie</button>
+        <div class="muted center">{{ t('{a} % de ta FTP — zone {b} ({c})', { a: pct(), b: zone().zone, c: t(zone().name) }) }}</div>
+        <button class="btn primary go" (click)="start()">{{ t('Démarrer la sortie') }}</button>
       </section>
     </div>
   `,
@@ -82,6 +82,7 @@ import { TopBar } from '../shared/top-bar';
   `,
 })
 export class FreeRidePage {
+  readonly t = inject(I18nService).t;
   private readonly data = inject(DataService);
   private readonly player = inject(PlayerService);
   private readonly router = inject(Router);

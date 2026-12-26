@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { courseStats, customToCourse, estimateCourseTime, formatDuration, reverseCourse, validateCustomCourse } from '@gruppetto/core';
+import { courseStats, customToCourse, estimateCourseTime, formatDuration, reverseCourse, validateCustomCourse, formatDecimal } from '@gruppetto/core';
 import { CourseImportService } from '../services/course-import.service';
 import { DataService } from '../services/data.service';
 import { ElevationProfile } from '../shared/elevation-profile';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 /** Aperçu d'un circuit importé : profil, chiffres, nom et sens avant de l'enregistrer. */
 @Component({
@@ -11,40 +12,40 @@ import { TopBar } from '../shared/top-bar';
   imports: [TopBar, ElevationProfile],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Importer un circuit" />
+    <app-top-bar [title]="t('Importer un circuit')" />
     <div class="page grid">
       @if (importer.error(); as e) {
         <section class="panel grid">
           <p class="notice error">{{ e }}</p>
           <div class="row">
             <label class="btn primary pick">
-              Choisir un autre fichier
+              {{ t('Choisir un autre fichier') }}
               <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
             </label>
-            <button class="btn ghost" (click)="importer.cancel()">Retour aux circuits</button>
+            <button class="btn ghost" (click)="importer.cancel()">{{ t('Retour aux circuits') }}</button>
           </div>
         </section>
       } @else if (doc(); as d) {
         <section class="panel grid">
           <label class="field">
-            Nom du circuit
+            {{ t('Nom du circuit') }}
             <input type="text" maxlength="60" [value]="d.name" (input)="rename($any($event.target).value)" />
           </label>
           <app-elevation-profile [course]="course()!" [height]="profileHeight()" />
           <p class="muted small">
-            Fichier {{ d.source.fileName }}. L'altitude du GPS a été lissée pour donner des pentes réalistes.
+            {{ t('Fichier {a}. L\\'altitude du GPS a été lissée pour donner des pentes réalistes.', { a: d.source.fileName }) }}
           </p>
         </section>
 
         <section class="stats">
-          <div class="panel stat"><span>Distance</span><b class="num">{{ km(stats().distanceM) }} km</b></div>
-          <div class="panel stat"><span>Dénivelé +</span><b class="num">{{ stats().gainM }} m</b></div>
-          <div class="panel stat"><span>Dénivelé −</span><b class="num">{{ stats().lossM }} m</b></div>
-          <div class="panel stat"><span>Pente max</span><b class="num">{{ dec(stats().maxGrade) }} %</b></div>
+          <div class="panel stat"><span>{{ t('Distance') }}</span><b class="num">{{ km(stats().distanceM) }} km</b></div>
+          <div class="panel stat"><span>{{ t('Dénivelé +') }}</span><b class="num">{{ stats().gainM }} m</b></div>
+          <div class="panel stat"><span>{{ t('Dénivelé −') }}</span><b class="num">{{ stats().lossM }} m</b></div>
+          <div class="panel stat"><span>{{ t('Pente max') }}</span><b class="num">{{ dec(stats().maxGrade) }} %</b></div>
           <div class="panel stat">
-            <span>Temps estimé</span>
+            <span>{{ t('Temps estimé') }}</span>
             <b class="num">{{ fmt(estimate()) }}</b>
-            <small class="muted num">à {{ watts() }} W</small>
+            <small class="muted num">{{ t('à {a} W', { a: watts() }) }}</small>
           </div>
         </section>
 
@@ -52,16 +53,16 @@ import { TopBar } from '../shared/top-bar';
           <p class="notice error">{{ errors()[0] }}</p>
         }
         <div class="row actions">
-          <button class="btn" (click)="reverse()">Parcourir dans l'autre sens</button>
+          <button class="btn" (click)="reverse()">{{ t("Parcourir dans l'autre sens") }}</button>
           <span class="spacer"></span>
-          <button class="btn ghost" (click)="importer.cancel()">Annuler</button>
-          <button class="btn primary" (click)="save()" [disabled]="errors().length > 0 || saving()">Enregistrer le circuit</button>
+          <button class="btn ghost" (click)="importer.cancel()">{{ t('Annuler') }}</button>
+          <button class="btn primary" (click)="save()" [disabled]="errors().length > 0 || saving()">{{ t('Enregistrer le circuit') }}</button>
         </div>
       } @else {
         <section class="panel grid">
-          <p>Choisis un fichier GPX ou TCX exporté depuis ton appli ou ton site de parcours (Komoot, Strava, Garmin…).</p>
+          <p>{{ t('Choisis un fichier GPX ou TCX exporté depuis ton appli ou ton site de parcours (Komoot, Strava, Garmin…).') }}</p>
           <label class="btn primary pick">
-            Choisir un fichier
+            {{ t('Choisir un fichier') }}
             <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
           </label>
         </section>
@@ -117,12 +118,13 @@ import { TopBar } from '../shared/top-bar';
   `,
 })
 export class CircuitImportPage {
+  readonly t = inject(I18nService).t;
   readonly importer = inject(CourseImportService);
   private readonly data = inject(DataService);
 
   readonly fmt = formatDuration;
-  readonly dec = (v: number) => v.toFixed(1).replace('.', ',');
-  readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
+  readonly dec = (v: number) => formatDecimal(v, 1);
+  readonly km = (m: number) => formatDecimal(m / 1000, 1);
   readonly saving = signal(false);
 
   readonly doc = this.importer.pending;

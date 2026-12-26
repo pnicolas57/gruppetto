@@ -5,6 +5,7 @@ import { DataService } from '../services/data.service';
 import { LevelBadge } from '../shared/level-badge';
 import { TopBar } from '../shared/top-bar';
 import { WeekBars } from '../shared/week-bars';
+import { I18nService } from '../services/i18n.service';
 
 interface Card {
   program: Program;
@@ -19,15 +20,14 @@ interface Card {
   imports: [TopBar, RouterLink, LevelBadge, WeekBars],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Programmes" />
+    <app-top-bar [title]="t('Programmes')" />
     <div class="page">
       <div class="row create">
-        <a class="btn primary" routerLink="/programme-editeur">+ Créer un programme</a>
-        <span class="muted hint">ou « Dupliquer » un programme pour l'adapter</span>
+        <a class="btn primary" routerLink="/programme-editeur">{{ t('+ Créer un programme') }}</a>
+        <span class="muted hint">{{ t("ou « Dupliquer » un programme pour l'adapter") }}</span>
       </div>
       <p class="muted intro">
-        Un programme enchaîne des semaines de séances numérotées : tu les fais quand tu veux dans la semaine,
-        dans l'ordre conseillé. Un seul programme est suivi à la fois.
+        {{ t("Un programme enchaîne des semaines de séances numérotées : tu les fais quand tu veux dans la semaine, dans l'ordre conseillé. Un seul programme est suivi à la fois.") }}
       </p>
 
       <div class="list">
@@ -35,37 +35,37 @@ interface Card {
           <div class="card" [class.active]="c.active">
             <a class="card-main" [routerLink]="['/programme', c.program.id]">
               <div class="row head">
-                <h2>{{ c.program.name }}</h2>
+                <h2>{{ t(c.program.name) }}</h2>
                 <span class="spacer"></span>
                 @if (c.active) {
-                  <span class="current">En cours</span>
+                  <span class="current">{{ t('En cours') }}</span>
                 }
                 @if (c.program.origin === 'perso') {
-                  <span class="perso">Perso</span>
+                  <span class="perso">{{ t('Perso') }}</span>
                 }
               </div>
               <div class="row meta">
                 <app-level-badge [level]="c.stats.level" [from]="c.stats.levelFrom" [to]="c.stats.levelTo" />
                 <span class="muted num">
-                  {{ c.stats.weeks }} semaines, {{ perWeek(c) }} séances par semaine, environ {{ hours(c.stats.avgWeeklyMinutes) }} par semaine
+                  {{ t('{a} semaines, {b} séances par semaine, environ {c} par semaine', { a: c.stats.weeks, b: perWeek(c), c: hours(c.stats.avgWeeklyMinutes) }) }}
                 </span>
               </div>
               @if (c.program.description) {
-                <p class="muted">{{ c.program.description }}</p>
+                <p class="muted">{{ t(c.program.description) }}</p>
               }
               <app-week-bars [stats]="c.stats" [weeks]="c.program.weeks" [height]="56" [labels]="false" />
               @if (c.completion; as k) {
                 <div class="progress"><i [style.width.%]="(k.done / k.total) * 100"></i></div>
-                <div class="muted small num">{{ k.done }} séance(s) faite(s) sur {{ k.total }}</div>
+                <div class="muted small num">{{ t('{a} séance(s) faite(s) sur {b}', { a: k.done, b: k.total }) }}</div>
               }
             </a>
             <div class="row actions">
               @if (c.program.origin === 'perso') {
-                <a class="btn small" [routerLink]="['/programme-editeur', c.program.id]">Modifier</a>
+                <a class="btn small" [routerLink]="['/programme-editeur', c.program.id]">{{ t('Modifier') }}</a>
               }
-              <a class="btn small ghost" routerLink="/programme-editeur" [queryParams]="{ copie: c.program.id }">Dupliquer</a>
+              <a class="btn small ghost" routerLink="/programme-editeur" [queryParams]="{ copie: c.program.id }">{{ t('Dupliquer') }}</a>
               <span class="spacer"></span>
-              <a class="btn small primary" [routerLink]="['/programme', c.program.id]">{{ c.active ? 'Suivre' : 'Voir' }}</a>
+              <a class="btn small primary" [routerLink]="['/programme', c.program.id]">{{ c.active ? t('Suivre') : t('Voir') }}</a>
             </div>
           </div>
         }
@@ -169,6 +169,7 @@ interface Card {
   `,
 })
 export class ProgramsPage {
+  readonly t = inject(I18nService).t;
   readonly data = inject(DataService);
 
   readonly cards = computed<Card[]>(() => {

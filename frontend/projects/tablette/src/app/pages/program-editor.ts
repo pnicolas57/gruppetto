@@ -18,6 +18,7 @@ import { newId } from '../services/storage';
 import { LevelBadge } from '../shared/level-badge';
 import { TopBar } from '../shared/top-bar';
 import { WeekBars } from '../shared/week-bars';
+import { I18nService } from '../services/i18n.service';
 
 /** Éditeur de programme perso : création, duplication, modification. */
 @Component({
@@ -25,7 +26,7 @@ import { WeekBars } from '../shared/week-bars';
   imports: [TopBar, LevelBadge, WeekBars],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar [title]="isEdit() ? 'Modifier le programme' : 'Nouveau programme'" />
+    <app-top-bar [title]="isEdit() ? t('Modifier le programme') : t('Nouveau programme')" />
     @if (doc(); as d) {
       <div class="page layout">
         <section class="panel preview">
@@ -34,19 +35,19 @@ import { WeekBars } from '../shared/week-bars';
             @if (stats().sessions) {
               <app-level-badge [level]="stats().level" [from]="stats().levelFrom" [to]="stats().levelTo" />
             }
-            <span class="num">{{ d.weeks.length }} sem., {{ stats().sessions }} séances, environ {{ hours(stats().avgWeeklyMinutes) }} par semaine</span>
+            <span class="num">{{ t('{a} sem., {b} séances, environ {c} par semaine', { a: d.weeks.length, b: stats().sessions, c: hours(stats().avgWeeklyMinutes) }) }}</span>
           </div>
         </section>
 
         <section class="panel grid">
           <label class="field">
-            Nom
-            <input type="text" [value]="d.name" maxlength="60" placeholder="Ex. : Mon hiver au seuil"
+            {{ t('Nom') }}
+            <input type="text" [value]="d.name" maxlength="60" [placeholder]="t('Ex. : Mon hiver au seuil')"
               (input)="patch({ name: $any($event.target).value })" />
           </label>
           <label class="field">
-            Description (facultatif)
-            <textarea rows="2" [value]="d.description" placeholder="Objectif, public, conseils…"
+            {{ t('Description (facultatif)') }}
+            <textarea rows="2" [value]="d.description" [placeholder]="t('Objectif, public, conseils…')"
               (input)="patch({ description: $any($event.target).value })"></textarea>
           </label>
         </section>
@@ -54,18 +55,18 @@ import { WeekBars } from '../shared/week-bars';
         @for (w of d.weeks; track $index; let wi = $index) {
           <section class="panel week">
             <div class="row whead">
-              <h3>Semaine {{ wi + 1 }}</h3>
+              <h3>{{ t('Semaine {a}', { a: wi + 1 }) }}</h3>
               <span class="muted num">{{ stats().perWeek[wi]?.minutes ?? 0 }} min</span>
               <label class="check">
                 <input type="checkbox" [checked]="!!w.recovery" (change)="toggleRecovery(wi)" />
-                Récupération
+                {{ t('Récupération') }}
               </label>
               <span class="spacer"></span>
-              <button type="button" class="icon" (click)="moveWeek(wi, -1)" [disabled]="wi === 0" aria-label="Monter la semaine">↑</button>
+              <button type="button" class="icon" (click)="moveWeek(wi, -1)" [disabled]="wi === 0" [attr.aria-label]="t('Monter la semaine')">↑</button>
               <button type="button" class="icon" (click)="moveWeek(wi, 1)" [disabled]="wi === d.weeks.length - 1"
-                aria-label="Descendre la semaine">↓</button>
-              <button type="button" class="icon" (click)="duplicateWeek(wi)" aria-label="Dupliquer la semaine">⧉</button>
-              <button type="button" class="icon danger" (click)="removeWeek(wi)" aria-label="Supprimer la semaine">✕</button>
+                [attr.aria-label]="t('Descendre la semaine')">↓</button>
+              <button type="button" class="icon" (click)="duplicateWeek(wi)" [attr.aria-label]="t('Dupliquer la semaine')">⧉</button>
+              <button type="button" class="icon danger" (click)="removeWeek(wi)" [attr.aria-label]="t('Supprimer la semaine')">✕</button>
             </div>
 
             @for (id of w.workoutIds; track $index; let si = $index) {
@@ -73,68 +74,68 @@ import { WeekBars } from '../shared/week-bars';
                 <span class="num idx">{{ si + 1 }}.</span>
                 <div class="sinfo">
                   @if (resolve(id); as wk) {
-                    <div class="sname">{{ wk.name }}</div>
+                    <div class="sname">{{ t(wk.name) }}</div>
                     <div class="row smeta">
                       <span class="muted num">{{ minutes(wk) }} min</span>
                       @if (wk.category === 'seance') {
                         <app-level-badge [level]="rating(wk).level" [score]="rating(wk).score" />
                       } @else {
-                        <span class="tag">Test FTP</span>
+                        <span class="tag">{{ t('Test FTP') }}</span>
                       }
                     </div>
                   } @else {
-                    <div class="sname missing">Séance introuvable</div>
+                    <div class="sname missing">{{ t('Séance introuvable') }}</div>
                   }
                 </div>
-                <button type="button" class="icon" (click)="moveSlot(wi, si, -1)" [disabled]="si === 0" aria-label="Monter la séance">↑</button>
+                <button type="button" class="icon" (click)="moveSlot(wi, si, -1)" [disabled]="si === 0" [attr.aria-label]="t('Monter la séance')">↑</button>
                 <button type="button" class="icon" (click)="moveSlot(wi, si, 1)" [disabled]="si === w.workoutIds.length - 1"
-                  aria-label="Descendre la séance">↓</button>
-                <button type="button" class="icon danger" (click)="removeSlot(wi, si)" aria-label="Retirer la séance">✕</button>
+                  [attr.aria-label]="t('Descendre la séance')">↓</button>
+                <button type="button" class="icon danger" (click)="removeSlot(wi, si)" [attr.aria-label]="t('Retirer la séance')">✕</button>
               </div>
             }
 
             @if (picker() === wi) {
               <div class="picker">
                 <div class="row ptop">
-                  <input type="text" placeholder="Rechercher une séance…" [value]="query()"
+                  <input type="text" [placeholder]="t('Rechercher une séance…')" [value]="query()"
                     (input)="query.set($any($event.target).value)" />
-                  <button type="button" class="btn small ghost" (click)="closePicker()">Fermer</button>
+                  <button type="button" class="btn small ghost" (click)="closePicker()">{{ t('Fermer') }}</button>
                 </div>
                 <div class="chips">
                   @for (l of levels; track l.level) {
                     <button type="button" class="chip" [class.on]="pickLevel() === l.level" (click)="toggleLevel(l.level)">
-                      <i [style.background]="l.color"></i>{{ l.name }}
+                      <i [style.background]="l.color"></i>{{ t(l.name) }}
                     </button>
                   }
-                  <button type="button" class="chip" [class.on]="pickLevel() === 0" (click)="toggleLevel(0)">Tests FTP</button>
+                  <button type="button" class="chip" [class.on]="pickLevel() === 0" (click)="toggleLevel(0)">{{ t('Tests FTP') }}</button>
                 </div>
                 <div class="candidates">
                   @for (c of candidates(); track c.id) {
                     <button type="button" class="cand" (click)="addSlot(wi, c.id)">
-                      <span class="cname">{{ c.name }}</span>
+                      <span class="cname">{{ t(c.name) }}</span>
                       <span class="muted num">{{ minutes(c) }} min</span>
                       @if (c.category === 'seance') {
                         <app-level-badge [level]="rating(c).level" [score]="rating(c).score" />
                       } @else {
-                        <span class="tag">Test FTP</span>
+                        <span class="tag">{{ t('Test FTP') }}</span>
                       }
                       @if (c.origin === 'perso') {
-                        <span class="perso">Perso</span>
+                        <span class="perso">{{ t('Perso') }}</span>
                       }
                     </button>
                   } @empty {
-                    <p class="muted">Aucune séance trouvée.</p>
+                    <p class="muted">{{ t('Aucune séance trouvée.') }}</p>
                   }
                 </div>
               </div>
             } @else if (w.workoutIds.length < maxPerWeek) {
-              <button type="button" class="btn small" (click)="openPicker(wi)">+ Ajouter une séance</button>
+              <button type="button" class="btn small" (click)="openPicker(wi)">{{ t('+ Ajouter une séance') }}</button>
             }
           </section>
         }
 
         <div class="row">
-          <button type="button" class="btn" (click)="addWeek()" [disabled]="d.weeks.length >= maxWeeks">+ Ajouter une semaine</button>
+          <button type="button" class="btn" (click)="addWeek()" [disabled]="d.weeks.length >= maxWeeks">{{ t('+ Ajouter une semaine') }}</button>
         </div>
 
         @if (showErrors() && errors().length) {
@@ -148,16 +149,16 @@ import { WeekBars } from '../shared/week-bars';
         <div class="row actions">
           @if (isEdit()) {
             <button type="button" class="btn danger" (click)="deleteDoc()">
-              {{ confirmDelete() ? 'Toucher encore pour supprimer' : 'Supprimer le programme' }}
+              {{ confirmDelete() ? t('Toucher encore pour supprimer') : t('Supprimer le programme') }}
             </button>
           }
           <span class="spacer"></span>
-          <button type="button" class="btn ghost" (click)="cancel()">Annuler</button>
-          <button type="button" class="btn primary" (click)="save()">Enregistrer</button>
+          <button type="button" class="btn ghost" (click)="cancel()">{{ t('Annuler') }}</button>
+          <button type="button" class="btn primary" (click)="save()">{{ t('Enregistrer') }}</button>
         </div>
       </div>
     } @else if (notFound()) {
-      <div class="page"><p class="notice error">Programme introuvable ou non modifiable.</p></div>
+      <div class="page"><p class="notice error">{{ t('Programme introuvable ou non modifiable.') }}</p></div>
     }
   `,
   styles: `
@@ -359,6 +360,7 @@ import { WeekBars } from '../shared/week-bars';
   `,
 })
 export class ProgramEditorPage implements OnInit {
+  readonly t = inject(I18nService).t;
   readonly id = input<string | undefined>();
   readonly copie = input<string | undefined>();
 
@@ -391,7 +393,7 @@ export class ProgramEditorPage implements OnInit {
     const lvl = this.pickLevel();
     const pool: Workout[] = [...this.data.allWorkouts(), ...FTP_TESTS];
     return pool
-      .filter((w) => !q || w.name.toLowerCase().includes(q))
+      .filter((w) => !q || this.t(w.name).toLowerCase().includes(q))
       .filter((w) => {
         if (lvl === null) return true;
         if (lvl === 0) return w.category === 'test';

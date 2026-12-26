@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LinkState, SensorsService } from '../services/sensors.service';
+import { I18nService } from '../services/i18n.service';
 
 /** État des capteurs : vert = connecté, orange = connexion, rouge = perdu, gris = non associé. */
 @Component({
@@ -10,13 +11,13 @@ import { LinkState, SensorsService } from '../services/sensors.service';
   template: `
     <a class="pills" routerLink="/capteurs">
       <span class="pill" [class]="sensors.trainerState()">
-        <span class="dot"></span>Trainer
+        <span class="dot"></span>{{ t('Trainer') }}
         @if (sensors.trainerState() === 'connecte' && sensors.power() !== null) {
           <b class="num">{{ sensors.power3s() }} W</b>
         }
       </span>
       <span class="pill" [class]="sensors.hrState()">
-        <span class="dot"></span>Cardio
+        <span class="dot"></span>{{ t('Cardio') }}
         @if (sensors.heartRate() !== null) {
           <b class="num">{{ sensors.heartRate() }}</b>
         }
@@ -70,6 +71,7 @@ import { LinkState, SensorsService } from '../services/sensors.service';
   `,
 })
 export class SensorPills {
+  readonly t = inject(I18nService).t;
   readonly sensors = inject(SensorsService);
   protected readonly states: LinkState[] = ['absent', 'deconnecte', 'connexion', 'connecte'];
 }

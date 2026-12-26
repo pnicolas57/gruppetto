@@ -13,6 +13,7 @@ import {
   courseRecords,
   courseStats,
   findCourse,
+  formatDecimal,
   formatDuration,
   generateCourse,
   parseCourseCode,
@@ -23,6 +24,7 @@ import { CourseImportService } from '../services/course-import.service';
 import { DataService } from '../services/data.service';
 import { ElevationProfile } from '../shared/elevation-profile';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 interface Card {
   course: Course;
@@ -42,18 +44,17 @@ const LEVELS = [
   imports: [TopBar, RouterLink, ElevationProfile, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar title="Circuits" />
+    <app-top-bar [title]="t('Circuits')" />
     <div class="page">
       <p class="muted intro">
-        En mode simulation, le home trainer reproduit la pente du circuit : c'est toi qui choisis ton braquet et
-        ta puissance, et ta vitesse est calculée à partir de ton poids et de la pente.
+        {{ t("En mode simulation, le home trainer reproduit la pente du circuit : c'est toi qui choisis ton braquet et ta puissance, et ta vitesse est calculée à partir de ton poids et de la pente.") }}
       </p>
 
       <div class="row mine-head">
-        <h2>Mes circuits</h2>
+        <h2>{{ t('Mes circuits') }}</h2>
         <span class="spacer"></span>
         <label class="btn primary pick">
-          Importer un circuit
+          {{ t('Importer un circuit') }}
           <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
         </label>
       </div>
@@ -65,51 +66,50 @@ const LEVELS = [
         </div>
       } @else {
         <p class="muted empty">
-          Importe tes propres parcours depuis un fichier GPX ou TCX (Komoot, Strava, Garmin…). Tu peux aussi ouvrir
-          un fichier .gpx depuis une autre appli avec « Ouvrir avec Gruppetto ».
+          {{ t('Importe tes propres parcours depuis un fichier GPX ou TCX (Komoot, Strava, Garmin…). Tu peux aussi ouvrir un fichier .gpx depuis une autre appli avec « Ouvrir avec Gruppetto ».') }}
         </p>
       }
 
-      <h2>Montées célèbres</h2>
+      <h2>{{ t('Montées célèbres') }}</h2>
       <div class="list">
         @for (c of famous(); track c.course.id) {
           <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
         }
       </div>
 
-      <h2>Contre-la-montre célèbres</h2>
+      <h2>{{ t('Contre-la-montre célèbres') }}</h2>
       <div class="list">
         @for (c of chronos(); track c.course.id) {
           <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
         }
       </div>
 
-      <h2>Générer un circuit</h2>
+      <h2>{{ t('Générer un circuit') }}</h2>
       <section class="panel gen">
         <div class="frow">
-          <span class="flabel">Type</span>
+          <span class="flabel">{{ t('Type') }}</span>
           <div class="chips">
-            @for (t of types; track t.type) {
-              <button class="chip" [class.on]="type() === t.type" (click)="setType(t.type)">{{ t.label }}</button>
+            @for (ty of types; track ty.type) {
+              <button class="chip" [class.on]="type() === ty.type" (click)="setType(ty.type)">{{ t(ty.label) }}</button>
             }
           </div>
         </div>
         <p class="muted desc">{{ typeDescription() }}</p>
         <div class="frow">
-          <span class="flabel">Niveau</span>
+          <span class="flabel">{{ t('Niveau') }}</span>
           <div class="chips">
             @for (l of levels; track l.level) {
-              <button class="chip" [class.on]="level() === l.level" (click)="setLevel(l.level)">{{ l.label }}</button>
+              <button class="chip" [class.on]="level() === l.level" (click)="setLevel(l.level)">{{ t(l.label) }}</button>
             }
           </div>
           <span class="spacer"></span>
-          <button class="btn primary" (click)="reroll()">Autre circuit</button>
+          <button class="btn primary" (click)="reroll()">{{ t('Autre circuit') }}</button>
         </div>
 
         @if (preview(); as p) {
           <a class="preview" [routerLink]="['/circuit', p.course.id]">
             <div class="row">
-              <b>{{ p.course.name }}</b>
+              <b>{{ t(p.course.name) }}</b>
               <span class="tag num">{{ p.course.id }}</span>
               <span class="spacer"></span>
               <span class="muted num">{{ statLine(p.stats) }}</span>
@@ -117,14 +117,14 @@ const LEVELS = [
             <app-elevation-profile [course]="p.course" [height]="90" />
           </a>
           <div class="row">
-            <span class="muted small">Le code redonne toujours le même circuit, pour comparer tes temps.</span>
+            <span class="muted small">{{ t('Le code redonne toujours le même circuit, pour comparer tes temps.') }}</span>
             <span class="spacer"></span>
-            <a class="btn small primary" [routerLink]="['/circuit', p.course.id]">Voir ce circuit</a>
+            <a class="btn small primary" [routerLink]="['/circuit', p.course.id]">{{ t('Voir ce circuit') }}</a>
           </div>
         }
 
         <div class="frow code">
-          <span class="flabel">J'ai un code</span>
+          <span class="flabel">{{ t("J'ai un code") }}</span>
           <input
             type="text"
             placeholder="COL2-4821"
@@ -133,15 +133,15 @@ const LEVELS = [
             (keyup.enter)="openCode()"
             autocapitalize="characters"
           />
-          <button class="btn small" (click)="openCode()" [disabled]="!code().trim()">Ouvrir</button>
+          <button class="btn small" (click)="openCode()" [disabled]="!code().trim()">{{ t('Ouvrir') }}</button>
         </div>
         @if (codeError()) {
-          <p class="notice error">Code inconnu. Un code ressemble à « COL2-4821 » : type, niveau (1 à 3) et numéro.</p>
+          <p class="notice error">{{ t('Code inconnu. Un code ressemble à « COL2-4821 » : type, niveau (1 à 3) et numéro.') }}</p>
         }
       </section>
 
       @if (ridden().length) {
-        <h2>Déjà roulés</h2>
+        <h2>{{ t('Déjà roulés') }}</h2>
         <div class="list">
           @for (c of ridden(); track c.course.id) {
             <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
@@ -154,11 +154,11 @@ const LEVELS = [
       <a class="card" [routerLink]="['/circuit', c.course.id]">
         <div class="row head">
           <h3>
-            {{ c.course.name }}
+            {{ t(c.course.name) }}
             @if (c.course.from) {
-              <small class="from">par {{ c.course.from }}</small>
+              <small class="from">{{ t('par {a}', { a: t(c.course.from) }) }}</small>
             } @else if (c.course.event) {
-              <small class="from">{{ c.course.event }}</small>
+              <small class="from">{{ t(c.course.event) }}</small>
             }
           </h3>
           <span class="spacer"></span>
@@ -172,11 +172,11 @@ const LEVELS = [
           @if (c.course.winner; as w) {
             <span class="muted small num">{{ w.rider }} : {{ fmt(w.timeSec) }}</span>
           } @else if (c.course.reconstructed) {
-            <span class="muted small">Profil reconstitué</span>
+            <span class="muted small">{{ t('Profil reconstitué') }}</span>
           }
           <span class="spacer"></span>
           @if (c.best !== null) {
-            <span class="best num">Record {{ fmt(c.best) }}</span>
+            <span class="best num">{{ t('Record {a}', { a: fmt(c.best) }) }}</span>
           }
         </div>
       </a>
@@ -321,6 +321,7 @@ const LEVELS = [
   `,
 })
 export class CircuitsPage implements OnInit {
+  readonly t = inject(I18nService).t;
   private readonly data = inject(DataService);
   private readonly router = inject(Router);
   private readonly importer = inject(CourseImportService);
@@ -336,7 +337,7 @@ export class CircuitsPage implements OnInit {
   readonly codeError = signal(false);
   private readonly sessions = signal<Session[]>([]);
 
-  readonly typeDescription = computed(() => GENERATED_TYPES.find((t) => t.type === this.type())!.description);
+  readonly typeDescription = computed(() => this.t(GENERATED_TYPES.find((t) => t.type === this.type())!.description));
 
   private card(course: Course): Card {
     const best = courseRecords(this.sessions(), course.id, this.data.feltPct())[0];
@@ -362,10 +363,10 @@ export class CircuitsPage implements OnInit {
   }
 
   statLine(s: CourseStats): string {
-    const km = (s.distanceM / 1000).toFixed(1).replace('.', ',');
-    const avg = s.avgClimbGrade.toFixed(1).replace('.', ',');
-    const max = s.maxGrade.toFixed(1).replace('.', ',');
-    return `${km} km, ${s.gainM} m de montée, pentes moyennes de ${avg} %, jusqu'à ${max} %`;
+    const km = formatDecimal(s.distanceM / 1000, 1);
+    const avg = formatDecimal(s.avgClimbGrade, 1);
+    const max = formatDecimal(s.maxGrade, 1);
+    return this.t("{km} km, {gain} m de montée, pentes moyennes de {avg} %, jusqu'à {max} %", { km, gain: s.gainM, avg, max });
   }
 
   async pick(event: Event): Promise<void> {

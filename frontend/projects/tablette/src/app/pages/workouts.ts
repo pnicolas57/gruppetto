@@ -8,8 +8,7 @@ import {
   WorkoutRating,
   displayDurationMin,
   levelInfo,
-  workoutRating,
-} from '@gruppetto/core';
+  workoutRating, _t, tr } from '@gruppetto/core';
 import {
   DEFAULT_WORKOUT_FILTERS,
   DataService,
@@ -22,6 +21,7 @@ import { PlayerService } from '../services/player.service';
 import { SensorsService } from '../services/sensors.service';
 import { TopBar } from '../shared/top-bar';
 import { WorkoutProfile } from '../shared/workout-profile';
+import { I18nService } from '../services/i18n.service';
 
 interface Card {
   workout: Workout;
@@ -30,23 +30,23 @@ interface Card {
 }
 
 const DURATIONS: { value: DurationFilter; label: string; test: (m: number) => boolean }[] = [
-  { value: 'toutes', label: 'Toutes', test: () => true },
-  { value: 'courte', label: '≤ 30 min', test: (m) => m <= 30 },
-  { value: 'moyenne', label: '30–45 min', test: (m) => m > 30 && m <= 45 },
-  { value: 'longue', label: '45–60 min', test: (m) => m > 45 && m <= 60 },
-  { value: 'tres-longue', label: '> 60 min', test: (m) => m > 60 },
+  { value: 'toutes', label: _t('Toutes'), test: () => true },
+  { value: 'courte', label: _t('≤ 30 min'), test: (m) => m <= 30 },
+  { value: 'moyenne', label: _t('30–45 min'), test: (m) => m > 30 && m <= 45 },
+  { value: 'longue', label: _t('45–60 min'), test: (m) => m > 45 && m <= 60 },
+  { value: 'tres-longue', label: _t('> 60 min'), test: (m) => m > 60 },
 ];
 
 const ORIGINS: { value: OriginFilter; label: string }[] = [
-  { value: 'toutes', label: 'Toutes' },
-  { value: 'app', label: "De l'appli" },
-  { value: 'perso', label: 'Mes séances' },
+  { value: 'toutes', label: _t('Toutes') },
+  { value: 'app', label: _t("De l'appli") },
+  { value: 'perso', label: _t('Mes séances') },
 ];
 
 const SORTS: { value: WorkoutSort; label: string }[] = [
-  { value: 'difficulte', label: 'Difficulté' },
-  { value: 'duree', label: 'Durée' },
-  { value: 'nom', label: 'Nom' },
+  { value: 'difficulte', label: _t('Difficulté') },
+  { value: 'duree', label: _t('Durée') },
+  { value: 'nom', label: _t('Nom') },
 ];
 
 /** Liste des séances (route /seances, avec filtres et tri) ou des tests FTP (route /tests). */
@@ -55,26 +55,24 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
   imports: [TopBar, WorkoutProfile, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar [title]="mode() === 'tests' ? 'Test FTP' : 'Séances'" />
+    <app-top-bar [title]="mode() === 'tests' ? t('Test FTP') : t('Séances')" />
     <div class="page">
       @if (mode() === 'tests') {
         <p class="notice">
-          Commence par la rampe : elle est courte et tu t'arrêtes quand tu ne peux plus suivre. Le test de 20 minutes
-          est plus exigeant. Si tu n'as pas fait de sport depuis longtemps, demande l'avis d'un médecin avant un
-          premier effort à fond.
+          {{ t("Commence par la rampe : elle est courte et tu t'arrêtes quand tu ne peux plus suivre. Le test de 20 minutes est plus exigeant. Si tu n'as pas fait de sport depuis longtemps, demande l'avis d'un médecin avant un premier effort à fond.") }}
         </p>
       } @else {
         <div class="row create">
-          <a class="btn primary" routerLink="/editeur">+ Créer une séance</a>
-          <span class="muted hint">ou « Dupliquer » une séance ci-dessous pour partir d'elle</span>
+          <a class="btn primary" routerLink="/editeur">{{ t('+ Créer une séance') }}</a>
+          <span class="muted hint">{{ t("ou « Dupliquer » une séance ci-dessous pour partir d'elle") }}</span>
         </div>
         <section class="panel filters">
           <div class="frow">
-            <span class="flabel">Origine</span>
+            <span class="flabel">{{ t('Origine') }}</span>
             <div class="chips">
               @for (o of origins; track o.value) {
                 <button class="chip" [class.on]="filters().origin === o.value" (click)="setOrigin(o.value)">
-                  {{ o.label }}
+                  {{ t(o.label) }}
                   @if (o.value === 'perso') {
                     <span class="num muted">({{ data.customDocs().length }})</span>
                   }
@@ -83,45 +81,45 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
             </div>
           </div>
           <div class="frow">
-            <span class="flabel">Niveau</span>
+            <span class="flabel">{{ t('Niveau') }}</span>
             <div class="chips">
               @for (l of levels; track l.level) {
                 <button class="chip" [class.on]="levelOn(l.level)" (click)="toggleLevel(l.level)">
-                  <i [style.background]="l.color"></i>{{ l.name }}
+                  <i [style.background]="l.color"></i>{{ t(l.name) }}
                 </button>
               }
             </div>
           </div>
           <div class="frow">
-            <span class="flabel">Durée</span>
+            <span class="flabel">{{ t('Durée') }}</span>
             <div class="chips">
               @for (d of durations; track d.value) {
                 <button class="chip" [class.on]="filters().duration === d.value" (click)="setDuration(d.value)">
-                  {{ d.label }}
+                  {{ t(d.label) }}
                 </button>
               }
             </div>
           </div>
           <div class="frow">
-            <span class="flabel">Trier par</span>
+            <span class="flabel">{{ t('Trier par') }}</span>
             <div class="chips">
               @for (s of sorts; track s.value) {
                 <button class="chip" [class.on]="filters().sort === s.value" (click)="setSort(s.value)">
-                  {{ s.label }}
+                  {{ t(s.label) }}
                 </button>
               }
             </div>
             <span class="spacer"></span>
-            <span class="muted count num">{{ cards().length }} séance{{ cards().length > 1 ? 's' : '' }}</span>
+            <span class="muted count num">{{ cards().length > 1 ? t('{n} séances', { n: cards().length }) : t('{n} séance', { n: cards().length }) }}</span>
             @if (filtered()) {
-              <button class="btn small ghost" (click)="reset()">Tout afficher</button>
+              <button class="btn small ghost" (click)="reset()">{{ t('Tout afficher') }}</button>
             }
           </div>
         </section>
       }
 
       @if (sensors.trainerState() !== 'connecte') {
-        <p class="notice error">Le home trainer n'est pas connecté : la séance démarrera dès qu'il le sera.</p>
+        <p class="notice error">{{ t("Le home trainer n'est pas connecté : la séance démarrera dès qu'il le sera.") }}</p>
       }
 
       <div class="list">
@@ -129,23 +127,23 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
           <div class="card">
             <button class="card-main" (click)="start(c.workout)">
               <div class="row head">
-                <h2>{{ c.workout.name }}</h2>
+                <h2>{{ t(c.workout.name) }}</h2>
                 <span class="spacer"></span>
                 <span class="tag num">{{ c.minutes }} min</span>
               </div>
               @if (c.rating; as r) {
                 <div class="row meta">
                   <span class="badge" [style.background]="info(r).color + '26'" [style.color]="info(r).color">
-                    {{ info(r).name }} ({{ r.score }})
+                    {{ t(info(r).name) }} ({{ r.score }})
                   </span>
                   @if (c.workout.origin === 'perso') {
-                    <span class="perso">Perso</span>
+                    <span class="perso">{{ t('Perso') }}</span>
                   }
                   <span class="muted type">{{ typeLabel(c.workout) }}</span>
                 </div>
               }
               @if (c.workout.description) {
-                <p class="muted">{{ c.workout.description }}</p>
+                <p class="muted">{{ t(c.workout.description) }}</p>
               } @else {
                 <p></p>
               }
@@ -154,16 +152,16 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
             @if (mode() === 'seances') {
               <div class="row card-actions">
                 @if (c.workout.origin === 'perso') {
-                  <a class="btn small" [routerLink]="['/editeur', c.workout.id]">Modifier</a>
+                  <a class="btn small" [routerLink]="['/editeur', c.workout.id]">{{ t('Modifier') }}</a>
                 }
-                <a class="btn small ghost" routerLink="/editeur" [queryParams]="{ copie: c.workout.id }">Dupliquer</a>
+                <a class="btn small ghost" routerLink="/editeur" [queryParams]="{ copie: c.workout.id }">{{ t('Dupliquer') }}</a>
                 <span class="spacer"></span>
-                <button class="btn small primary" (click)="start(c.workout)">Démarrer</button>
+                <button class="btn small primary" (click)="start(c.workout)">{{ t('Démarrer') }}</button>
               </div>
             }
           </div>
         } @empty {
-          <p class="muted">Aucune séance ne correspond à ces filtres.</p>
+          <p class="muted">{{ t('Aucune séance ne correspond à ces filtres.') }}</p>
         }
       </div>
     </div>
@@ -320,6 +318,7 @@ const SORTS: { value: WorkoutSort; label: string }[] = [
   `,
 })
 export class WorkoutsPage {
+  readonly t = inject(I18nService).t;
   readonly mode = input<'seances' | 'tests'>('seances');
   readonly data = inject(DataService);
   readonly sensors = inject(SensorsService);
@@ -365,7 +364,7 @@ export class WorkoutsPage {
   }
 
   typeLabel(w: Workout): string {
-    return WORKOUT_TYPE_LABELS[w.type];
+    return tr(WORKOUT_TYPE_LABELS[w.type]);
   }
 
   levelOn(level: number): boolean {

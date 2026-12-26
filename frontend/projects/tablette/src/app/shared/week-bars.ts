@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, inject } from '@angular/core';
 import { ProgramStats, ProgramWeek, levelForScore, levelInfo } from '@gruppetto/core';
+import { I18nService } from '../services/i18n.service';
 
 /** Charge prévue semaine par semaine (durée), colorée selon le niveau moyen ; récupération en clair. */
 @Component({
@@ -11,10 +12,10 @@ import { ProgramStats, ProgramWeek, levelForScore, levelInfo } from '@gruppetto/
         <div class="col" [class.current]="$index === current()">
           <div class="track">
             <div class="bar" [style.height.%]="b.pct" [style.background]="b.color" [class.recovery]="b.recovery"
-              [attr.title]="'Semaine ' + ($index + 1) + ' : ' + b.minutes + ' min'"></div>
+              [attr.title]="t('Semaine {a} : {b} min', { a: $index + 1, b: b.minutes })"></div>
           </div>
           @if (labels()) {
-            <span class="lbl num">S{{ $index + 1 }}</span>
+            <span class="lbl num">{{ t('S{a}', { a: $index + 1 }) }}</span>
           }
         </div>
       }
@@ -64,6 +65,7 @@ import { ProgramStats, ProgramWeek, levelForScore, levelInfo } from '@gruppetto/
   `,
 })
 export class WeekBars {
+  readonly t = inject(I18nService).t;
   readonly stats = input.required<ProgramStats>();
   readonly weeks = input.required<ProgramWeek[]>();
   readonly height = input(70);

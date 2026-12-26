@@ -4,6 +4,7 @@ import { estimateStartingFtp } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { SensorsService } from '../services/sensors.service';
 import { SensorsPage } from './sensors';
+import { I18nService } from '../services/i18n.service';
 
 /** Premier lancement guidé : profil, FTP, capteurs, contexte pour Claude. */
 @Component({
@@ -22,50 +23,48 @@ import { SensorsPage } from './sensors';
         @case (0) {
           <section class="panel grid">
             <div class="brand">gruppetto</div>
-            <h1>Bienvenue !</h1>
+            <h1>{{ t('Bienvenue !') }}</h1>
             <p>
-              Gruppetto pilote ton home trainer en Bluetooth : séances en mode ERG, tests FTP et sortie libre. Tout
-              reste sur cet appareil, sans compte ni connexion à internet.
+              {{ t('Gruppetto pilote ton home trainer en Bluetooth : séances en mode ERG, tests FTP et sortie libre. Tout reste sur cet appareil, sans compte ni connexion à internet.') }}
             </p>
-            <p class="muted">Trois petites étapes avant de pédaler : ton profil, tes capteurs, et c'est parti.</p>
-            <button class="btn primary big" (click)="next()">Commencer</button>
+            <p class="muted">{{ t("Trois petites étapes avant de pédaler : ton profil, tes capteurs, et c'est parti.") }}</p>
+            <button class="btn primary big" (click)="next()">{{ t('Commencer') }}</button>
           </section>
         }
 
         @case (1) {
           <section class="panel grid">
-            <h1>Ton profil</h1>
+            <h1>{{ t('Ton profil') }}</h1>
             <label class="field">
-              Poids (kg) — facultatif, pour afficher les W/kg
+              {{ t('Poids (kg) — facultatif, pour afficher les W/kg') }}
               <input type="number" inputmode="decimal" min="30" max="250" [value]="weight() ?? ''"
                 (input)="weight.set(num($event))" />
             </label>
 
             <div class="field">
-              Ta FTP (puissance que tu peux tenir environ une heure)
+              {{ t('Ta FTP (puissance que tu peux tenir environ une heure)') }}
               <div class="choice">
-                <button class="btn" [class.primary]="knowsFtp()" (click)="knowsFtp.set(true)">Je la connais</button>
-                <button class="btn" [class.primary]="!knowsFtp()" (click)="knowsFtp.set(false)">Je ne la connais pas</button>
+                <button class="btn" [class.primary]="knowsFtp()" (click)="knowsFtp.set(true)">{{ t('Je la connais') }}</button>
+                <button class="btn" [class.primary]="!knowsFtp()" (click)="knowsFtp.set(false)">{{ t('Je ne la connais pas') }}</button>
               </div>
             </div>
             @if (knowsFtp()) {
               <label class="field">
-                FTP (W)
+                {{ t('FTP (W)') }}
                 <input type="number" inputmode="numeric" min="50" max="600" [value]="ftp() ?? ''"
                   (input)="ftp.set(num($event))" />
               </label>
             } @else {
               <p class="notice">
-                On part sur une estimation prudente de <b>{{ estimate() }} W</b>. Après quelques séances, fais le test
-                FTP en rampe pour obtenir ta vraie valeur.
+                {{ t('On part sur une estimation prudente de') }} <b>{{ estimate() }} W</b>{{ t('. Après quelques séances, fais le test FTP en rampe pour obtenir ta vraie valeur.') }}
               </p>
             }
             @if (error()) {
               <p class="notice error">{{ error() }}</p>
             }
             <div class="nav">
-              <button class="btn ghost" (click)="back()">Retour</button>
-              <button class="btn primary" (click)="saveProfile()">Continuer</button>
+              <button class="btn ghost" (click)="back()">{{ t('Retour') }}</button>
+              <button class="btn primary" (click)="saveProfile()">{{ t('Continuer') }}</button>
             </div>
           </section>
         }
@@ -73,17 +72,16 @@ import { SensorsPage } from './sensors';
         @case (2) {
           <section class="grid">
             <div class="panel">
-              <h1>Tes capteurs</h1>
+              <h1>{{ t('Tes capteurs') }}</h1>
               <p class="muted">
-                Associe ton home trainer (et ta ceinture cardio si tu en as une). Ils se reconnecteront tout seuls
-                ensuite. Tu pourras aussi le faire plus tard depuis les réglages.
+                {{ t('Associe ton home trainer (et ta ceinture cardio si tu en as une). Ils se reconnecteront tout seuls ensuite. Tu pourras aussi le faire plus tard depuis les réglages.') }}
               </p>
             </div>
             <app-sensors [embedded]="true" />
             <div class="nav">
-              <button class="btn ghost" (click)="back()">Retour</button>
+              <button class="btn ghost" (click)="back()">{{ t('Retour') }}</button>
               <button class="btn primary" (click)="next()">
-                {{ sensors.trainerState() === 'absent' ? 'Plus tard' : 'Continuer' }}
+                {{ sensors.trainerState() === 'absent' ? t('Plus tard') : t('Continuer') }}
               </button>
             </div>
           </section>
@@ -91,17 +89,15 @@ import { SensorsPage } from './sensors';
 
         @case (3) {
           <section class="panel grid">
-            <h1>Pour l'analyse par Claude</h1>
+            <h1>{{ t("Pour l'analyse par Claude") }}</h1>
             <p class="muted">
-              Après chaque séance, le bouton « Copier pour Claude » prépare un résumé à coller dans une conversation.
-              Tu peux y ajouter quelques mots sur toi pour des conseils adaptés. Facultatif, modifiable dans les
-              réglages.
+              {{ t('Après chaque séance, le bouton « Copier pour Claude » prépare un résumé à coller dans une conversation. Tu peux y ajouter quelques mots sur toi pour des conseils adaptés. Facultatif, modifiable dans les réglages.') }}
             </p>
             <textarea rows="4" [value]="context()" (input)="context.set($any($event.target).value)"
-              placeholder="Ex. : je reprends le vélo après une longue pause, objectif 3 séances par semaine."></textarea>
+              [placeholder]="t('Ex. : je reprends le vélo après une longue pause, objectif 3 séances par semaine.')"></textarea>
             <div class="nav">
-              <button class="btn ghost" (click)="back()">Retour</button>
-              <button class="btn primary" (click)="finish()">Terminer</button>
+              <button class="btn ghost" (click)="back()">{{ t('Retour') }}</button>
+              <button class="btn primary" (click)="finish()">{{ t('Terminer') }}</button>
             </div>
           </section>
         }
@@ -170,6 +166,7 @@ import { SensorsPage } from './sensors';
   `,
 })
 export class OnboardingPage {
+  readonly t = inject(I18nService).t;
   private readonly data = inject(DataService);
   readonly sensors = inject(SensorsService);
   private readonly router = inject(Router);

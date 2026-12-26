@@ -5,6 +5,7 @@ import { DataService } from '../services/data.service';
 import { PlayerService } from '../services/player.service';
 import { SensorsService } from '../services/sensors.service';
 import { WorkoutProfile } from '../shared/workout-profile';
+import { I18nService } from '../services/i18n.service';
 
 /** Écran d'effort, commun aux séances, aux tests et à la sortie libre. */
 @Component({
@@ -16,61 +17,61 @@ import { WorkoutProfile } from '../shared/workout-profile';
       <div class="ride">
         <!-- Alertes -->
         @if (sensors.trainerState() !== 'connecte') {
-          <div class="alert danger">Home trainer déconnecté — reconnexion en cours… le chrono continue.</div>
+          <div class="alert danger">{{ t('Home trainer déconnecté — reconnexion en cours… le chrono continue.') }}</div>
         } @else if (player.status() === 'waiting') {
-          <div class="alert go">Commence à pédaler pour démarrer</div>
+          <div class="alert go">{{ t('Commence à pédaler pour démarrer') }}</div>
         } @else if (player.status() === 'paused') {
-          <div class="alert">En pause</div>
+          <div class="alert">{{ t('En pause') }}</div>
         } @else if (player.ergReleased() && !freeSegment()) {
-          <div class="alert">Cadence trop basse : la consigne est relâchée. Repédale au-dessus de 50 rpm.</div>
+          <div class="alert">{{ t('Cadence trop basse : la consigne est relâchée. Repédale au-dessus de 50 rpm.') }}</div>
         }
 
         <section class="top">
           <div class="panel seg">
-            <div class="seg-label">{{ player.segment()?.label }}</div>
+            <div class="seg-label">{{ label(player.segment()?.label ?? '') }}</div>
             @if (!player.isFreeRide()) {
               <div class="seg-time fig">{{ fmt(player.segRemaining()) }}</div>
             }
             @if (nextLabel(); as n) {
-              <div class="next muted">Ensuite : {{ n }}</div>
+              <div class="next muted">{{ t('Ensuite : {a}', { a: n }) }}</div>
             }
           </div>
           <div class="panel total">
-            <div class="muted">{{ w.name }}</div>
+            <div class="muted">{{ t(w.name) }}</div>
             <div class="total-time fig">{{ fmt(player.elapsed()) }}</div>
             @if (!player.isFreeRide() && w.testType !== 'rampe') {
-              <div class="muted num">reste {{ fmt(remaining()) }}</div>
+              <div class="muted num">{{ t('reste {a}', { a: fmt(remaining()) }) }}</div>
             }
           </div>
         </section>
 
         <section class="metrics">
           <div class="sign power" [style.--sign-cap]="zoneColor()">
-            <div class="label">Puissance</div>
+            <div class="label">{{ t('Puissance') }}</div>
             <div class="value"><span class="big fig" [class.off]="offTarget()">{{ sensors.power3s() ?? '—' }}</span><span class="u">W</span></div>
           </div>
           <div class="panel">
-            <div class="label">{{ freeSegment() ? 'Effort libre' : 'Consigne' }}</div>
+            <div class="label">{{ freeSegment() ? t('Effort libre') : t('Consigne') }}</div>
             @if (freeSegment()) {
-              <div class="mid fig">à fond</div>
-              <div class="unit">dose avec les vitesses</div>
+              <div class="mid fig">{{ t('à fond') }}</div>
+              <div class="unit">{{ t('dose avec les vitesses') }}</div>
             } @else {
               <div class="mid fig">{{ player.target() ?? '—' }}</div>
               <div class="unit">W</div>
             }
           </div>
           <div class="panel">
-            <div class="label">Cadence</div>
+            <div class="label">{{ t('Cadence') }}</div>
             <div class="mid fig">{{ sensors.cadence() ?? '—' }}</div>
             <div class="unit">
-              rpm
+              {{ 'rpm' }}
               @if (player.segment()?.cadence; as c) {
-                <span class="cad-target" [class.ok]="cadenceOk()">cible {{ c }}</span>
+                <span class="cad-target" [class.ok]="cadenceOk()">{{ t('cible {a}', { a: c }) }}</span>
               }
             </div>
           </div>
           <div class="panel">
-            <div class="label">Cardio</div>
+            <div class="label">{{ t('Cardio') }}</div>
             <div class="mid fig">{{ sensors.heartRate() ?? '—' }}</div>
             <div class="unit">bpm</div>
           </div>
@@ -89,16 +90,16 @@ import { WorkoutProfile } from '../shared/workout-profile';
 
         <section class="controls">
           @if (player.status() === 'paused') {
-            <button class="btn primary" (click)="player.resume()">Reprendre</button>
+            <button class="btn primary" (click)="player.resume()">{{ t('Reprendre') }}</button>
           } @else {
-            <button class="btn" (click)="player.pause()" [disabled]="player.status() !== 'running'">Pause</button>
+            <button class="btn" (click)="player.pause()" [disabled]="player.status() !== 'running'">{{ t('Pause') }}</button>
           }
 
           @if (player.isFreeRide()) {
             <div class="adjust">
-              <button class="btn" (click)="player.adjustWatts(-10)">−10 W</button>
+              <button class="btn" (click)="player.adjustWatts(-10)">{{ t('−10 W') }}</button>
               <span class="num">{{ player.manualWatts() }} W</span>
-              <button class="btn" (click)="player.adjustWatts(10)">+10 W</button>
+              <button class="btn" (click)="player.adjustWatts(10)">{{ t('+10 W') }}</button>
             </div>
           } @else if (!player.isTest()) {
             <div class="adjust">
@@ -112,11 +113,11 @@ import { WorkoutProfile } from '../shared/workout-profile';
 
           @if (!player.isFreeRide()) {
             <button class="btn" (click)="player.skip()" [disabled]="player.status() === 'waiting'">
-              {{ player.inTestBlock() ? 'Fin du test' : 'Intervalle suivant' }}
+              {{ player.inTestBlock() ? t('Fin du test') : t('Intervalle suivant') }}
             </button>
           }
           <button class="btn danger" (click)="stop()">
-            {{ confirmStop() ? 'Toucher encore pour arrêter' : 'Arrêter' }}
+            {{ confirmStop() ? t('Toucher encore pour arrêter') : t('Arrêter') }}
           </button>
         </section>
       </div>
@@ -426,6 +427,8 @@ import { WorkoutProfile } from '../shared/workout-profile';
   `,
 })
 export class RidePage implements OnInit {
+  readonly t = inject(I18nService).t;
+  readonly label = inject(I18nService).label;
   readonly player = inject(PlayerService);
   readonly sensors = inject(SensorsService);
   private readonly data = inject(DataService);
@@ -473,9 +476,9 @@ export class RidePage implements OnInit {
   readonly nextLabel = computed(() => {
     const n = this.player.nextSegment();
     if (!n || this.player.isFreeRide()) return null;
-    if (n.mode === 'free') return n.label;
+    if (n.mode === 'free') return this.label(n.label);
     const w = n.unit === 'watts' ? n.start : Math.round(n.start * this.player.ftp() * this.player.intensity());
-    return `${n.label} — ${w} W`;
+    return `${this.label(n.label)} — ${w} W`;
   });
 
   /** Rampe : on affiche les paliers jusqu'à 3 au-delà du palier courant. */

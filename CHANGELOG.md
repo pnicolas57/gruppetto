@@ -3,6 +3,15 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — étape F : multilingue (français, anglais, allemand)
+
+- Réglages → Langue : Français, English, Deutsch. Au premier lancement, la langue de l'appareil
+  (anglais si ce n'est ni le français ni l'allemand).
+- Tout est traduit : écrans, messages, 60 séances, 5 programmes, montées et contre-la-montre célèbres,
+  circuits générés, export pour Claude (rédigé dans la langue choisie).
+- Nombres et dates selon la langue (2,5 / 2.5 ; 26/12/2026, 26.12.2026).
+- Le rapport de diagnostic et le journal restent en français.
+
 ## 0.9 — étape E : import de circuits (GPX, TCX)
 
 - « Importer un circuit » dans l'écran Circuits : fichiers GPX (Komoot, Strava, Garmin…) et TCX.

@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { TRAINER_MAX_GRADE, courseTitle, formatDuration } from '@gruppetto/core';
+import { TRAINER_MAX_GRADE, courseTitle, formatDuration, formatDecimal, tr } from '@gruppetto/core';
 import { CoursePlayerService } from '../services/course-player.service';
 import { SensorsService } from '../services/sensors.service';
 import { DataService } from '../services/data.service';
 import { ElevationProfile, GRADE_LEGEND, gradeColor } from '../shared/elevation-profile';
 import { KmBornes } from '../shared/km-bornes';
+import { I18nService } from '../services/i18n.service';
 
 /** Écran d'effort d'un circuit en mode simulation. */
 @Component({
@@ -16,32 +17,32 @@ import { KmBornes } from '../shared/km-bornes';
     @if (player.course(); as c) {
       <div class="ride">
         @if (sensors.trainerState() !== 'connecte') {
-          <div class="alert danger">Home trainer déconnecté — reconnexion en cours…</div>
+          <div class="alert danger">{{ t('Home trainer déconnecté — reconnexion en cours…') }}</div>
         } @else if (player.status() === 'waiting') {
-          <div class="alert go">Commence à pédaler pour démarrer</div>
+          <div class="alert go">{{ t('Commence à pédaler pour démarrer') }}</div>
         } @else if (player.status() === 'paused') {
-          <div class="alert">En pause</div>
+          <div class="alert">{{ t('En pause') }}</div>
         }
 
         <section class="top">
           <div class="panel where">
             <div class="muted name">{{ title(c) }}</div>
-            <div class="left"><span class="fig">{{ km(player.remaining()) }}</span> <small>km restants</small></div>
+            <div class="left"><span class="fig">{{ km(player.remaining()) }}</span> <small>{{ t('km restants') }}</small></div>
             <div class="muted num">
-              {{ km(player.distance()) }} km faits sur {{ km(player.length()) }}, altitude {{ player.elevation() }} m,
-              encore {{ player.climbLeft() }} m de montée
+              {{ t('{a} km faits sur {b}, altitude {c} m,', { a: km(player.distance()), b: km(player.length()), c: player.elevation() }) }}
+              {{ t('encore {a} m de montée', { a: player.climbLeft() }) }}
             </div>
           </div>
           <div class="panel total">
             <div class="total-time fig">{{ fmt(player.elapsed()) }}</div>
             @if (player.gapToBest(); as gap) {
               <div class="gap num" [class.ahead]="gap < 0">
-                {{ fmt(abs(gap)) }} {{ gap < 0 ? "d'avance sur" : 'de retard sur' }} ton record
+                {{ gap < 0 ? t("{a} d'avance sur ton record", { a: fmt(abs(gap)) }) : t('{a} de retard sur ton record', { a: fmt(abs(gap)) }) }}
               </div>
             } @else if (player.bestTime(); as best) {
-              <div class="muted num">record {{ fmt(best) }}</div>
+              <div class="muted num">{{ t('record {a}', { a: fmt(best) }) }}</div>
             } @else {
-              <div class="muted num">{{ dec(player.avgSpeed()) }} km/h de moyenne</div>
+              <div class="muted num">{{ t('{a} km/h de moyenne', { a: dec(player.avgSpeed()) }) }}</div>
             }
           </div>
         </section>
@@ -54,32 +55,32 @@ import { KmBornes } from '../shared/km-bornes';
                 <circle cx="165" cy="165" r="140" fill="none" style="stroke: var(--dial)" stroke-width="26" stroke-linecap="round" [attr.stroke-dasharray]="dialArc()" transform="rotate(135 165 165)" />
               </svg>
             }
-            <div class="label">Pente</div>
+            <div class="label">{{ t('Pente') }}</div>
             <div class="value"><span class="big fig">{{ gradeText() }}</span><span class="u">%</span></div>
             <div class="unit">
               @if (capped()) {
-                <span class="chip">trainer à {{ player.sentGrade() }} %</span>
+                <span class="chip">{{ t('trainer à {a} %', { a: player.sentGrade() }) }}</span>
               } @else if (player.feltPct() < 100 && player.grade() > 0) {
-                <span class="chip">ressentie {{ player.sentGrade() }} %</span>
+                <span class="chip">{{ t('ressentie {a} %', { a: player.sentGrade() }) }}</span>
               }
             </div>
           </div>
           <div class="panel">
-            <div class="label">Puissance</div>
+            <div class="label">{{ t('Puissance') }}</div>
             <div class="value"><span class="big fig">{{ sensors.power3s() ?? '—' }}</span><span class="u">W</span></div>
           </div>
           <div class="panel">
-            <div class="label">Vitesse</div>
+            <div class="label">{{ t('Vitesse') }}</div>
             <div class="mid fig">{{ dec(player.speedKmh()) }}</div>
             <div class="unit">km/h</div>
           </div>
           <div class="panel">
-            <div class="label">Cadence</div>
+            <div class="label">{{ t('Cadence') }}</div>
             <div class="mid fig">{{ sensors.cadence() ?? '—' }}</div>
-            <div class="unit">rpm</div>
+            <div class="unit">{{ 'rpm' }}</div>
           </div>
           <div class="panel">
-            <div class="label">Cardio</div>
+            <div class="label">{{ t('Cardio') }}</div>
             <div class="mid fig">{{ sensors.heartRate() ?? '—' }}</div>
             <div class="unit">bpm</div>
           </div>
@@ -95,7 +96,7 @@ import { KmBornes } from '../shared/km-bornes';
             />
           } @else {
             <div class="legend muted">
-              <span>Pente moyenne de chaque kilomètre</span>
+              <span>{{ t('Pente moyenne de chaque kilomètre') }}</span>
               <span class="hide-small">{{ legend }}</span>
             </div>
             <app-km-bornes [course]="c" [position]="player.distance()" [count]="bornesCount()" />
@@ -105,20 +106,20 @@ import { KmBornes } from '../shared/km-bornes';
 
         <section class="controls">
           @if (player.status() === 'paused') {
-            <button class="btn primary" (click)="player.resume()">Reprendre</button>
+            <button class="btn primary" (click)="player.resume()">{{ t('Reprendre') }}</button>
           } @else {
-            <button class="btn" (click)="player.pause()" [disabled]="player.status() !== 'running'">Pause</button>
+            <button class="btn" (click)="player.pause()" [disabled]="player.status() !== 'running'">{{ t('Pause') }}</button>
           }
           <div class="adjust">
             <button class="btn" (click)="player.adjustFelt(-10)" [disabled]="player.feltPct() <= 50">−10 %</button>
             <span class="felt">
               <span class="num">{{ player.feltPct() }} %</span>
-              <small class="muted">pentes ressenties</small>
+              <small class="muted">{{ t('pentes ressenties') }}</small>
             </span>
             <button class="btn" (click)="player.adjustFelt(10)" [disabled]="player.feltPct() >= 100">+10 %</button>
           </div>
           <button class="btn danger" (click)="stop()">
-            {{ confirmStop() ? 'Toucher encore pour arrêter' : 'Arrêter' }}
+            {{ confirmStop() ? t('Toucher encore pour arrêter') : t('Arrêter') }}
           </button>
         </section>
       </div>
@@ -486,6 +487,7 @@ import { KmBornes } from '../shared/km-bornes';
   `,
 })
 export class CircuitRidePage implements OnInit {
+  readonly t = inject(I18nService).t;
   readonly player = inject(CoursePlayerService);
   private readonly data = inject(DataService);
   /** Bornes kilométriques pour les thèmes à panneaux (Borne, Dossard), profil zoomé sinon. */
@@ -497,7 +499,7 @@ export class CircuitRidePage implements OnInit {
     // Arc de 270° : 660 unités de long sur un cercle de rayon 140 (circonférence 880).
     return `${Math.round(660 * share)} 880`;
   });
-  readonly legend = GRADE_LEGEND;
+  readonly legend = tr(GRADE_LEGEND);
   readonly sensors = inject(SensorsService);
   private readonly router = inject(Router);
 
@@ -507,11 +509,11 @@ export class CircuitRidePage implements OnInit {
   readonly fmt = formatDuration;
   readonly title = courseTitle;
   readonly abs = Math.abs;
-  readonly dec = (v: number) => v.toFixed(1).replace('.', ',');
-  readonly km = (m: number) => (m / 1000).toFixed(2).replace('.', ',');
+  readonly dec = (v: number) => formatDecimal(v, 1);
+  readonly km = (m: number) => formatDecimal(m / 1000, 2);
 
   readonly color = computed(() => gradeColor(this.player.grade()));
-  readonly gradeText = computed(() => this.player.grade().toFixed(1).replace('.', ',').replace(/^-/, '−'));
+  readonly gradeText = computed(() => formatDecimal(this.player.grade(), 1).replace(/^-/, '−'));
   readonly capped = computed(() => this.player.grade() * (this.player.feltPct() / 100) > TRAINER_MAX_GRADE);
   readonly bornesCount = computed(() => (this.viewport().w < 700 ? 7 : 12));
   readonly zoomHeight = computed(() => {

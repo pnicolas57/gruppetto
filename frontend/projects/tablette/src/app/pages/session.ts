@@ -17,6 +17,7 @@ import { DeviceService } from '../services/device.service';
 import { SessionChart } from '../shared/session-chart';
 import { ElevationProfile } from '../shared/elevation-profile';
 import { TopBar } from '../shared/top-bar';
+import { I18nService } from '../services/i18n.service';
 
 /** Fin de séance (?fin=1) et détail d'une séance de l'historique. */
 @Component({
@@ -24,21 +25,21 @@ import { TopBar } from '../shared/top-bar';
   imports: [TopBar, SessionChart, ElevationProfile],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar [title]="fin() ? 'Séance terminée' : 'Détail de la séance'" [back]="!fin()" />
+    <app-top-bar [title]="fin() ? t('Séance terminée') : t('Détail de la séance')" [back]="!fin()" />
     @if (session(); as s) {
       <div class="page grid">
         <div class="row">
           <div>
-            <h2>{{ s.workoutName }}</h2>
-            <div class="muted">{{ date(s.startedAt) }} — FTP {{ s.ftp }} W</div>
+            <h2>{{ t(s.workoutName) }}</h2>
+            <div class="muted">{{ t('{a} — FTP {b} W', { a: date(s.startedAt), b: s.ftp }) }}</div>
             @if (s.program; as pr) {
-              <div class="muted">Programme « {{ pr.programName }} », semaine {{ pr.week + 1 }}, séance {{ pr.slot + 1 }}</div>
+              <div class="muted">{{ t('Programme « {a} », semaine {b}, séance {c}', { a: t(pr.programName), b: pr.week + 1, c: pr.slot + 1 }) }}</div>
             }
           </div>
           <span class="spacer"></span>
-          <button class="btn" (click)="copy()">{{ copied() ? 'Copié !' : 'Copier pour Claude' }}</button>
+          <button class="btn" (click)="copy()">{{ copied() ? t('Copié !') : t('Copier pour Claude') }}</button>
           @if (fin()) {
-            <button class="btn primary" (click)="done()">Terminer</button>
+            <button class="btn primary" (click)="done()">{{ t('Terminer') }}</button>
           }
         </div>
 
@@ -46,27 +47,27 @@ import { TopBar } from '../shared/top-bar';
           <section class="panel course" [class.record]="isRecord()">
             <div>
               @if (c.completed && c.timeSec !== null) {
-                <div class="new-ftp">Circuit bouclé en <b class="num">{{ dur(c.timeSec) }}</b></div>
+                <div class="new-ftp">{{ t('Circuit bouclé en') }} <b class="num">{{ dur(c.timeSec) }}</b></div>
                 <div class="muted num">
-                  {{ km(c.lengthM) }} km, {{ c.gainM }} m de montée, {{ speed(c.lengthM, c.timeSec) }} km/h de moyenne,
-                  pentes ressenties {{ c.feltPct }} %
+                  {{ t('{a} km, {b} m de montée, {c} km/h de moyenne,', { a: km(c.lengthM), b: c.gainM, c: speed(c.lengthM, c.timeSec) }) }}
+                  {{ t('pentes ressenties {a} %', { a: c.feltPct }) }}
                 </div>
               } @else {
-                <div class="new-ftp">Arrêté à <b class="num">{{ km(c.distanceM) }}</b> km sur {{ km(c.lengthM) }}</div>
-                <div class="muted">Le temps n'est retenu que si le circuit est terminé.</div>
+                <div class="new-ftp">{{ t('Arrêté à') }} <b class="num">{{ km(c.distanceM) }}</b> {{ t('km sur {a}', { a: km(c.lengthM) }) }}</div>
+                <div class="muted">{{ t("Le temps n'est retenu que si le circuit est terminé.") }}</div>
               }
             </div>
             <span class="spacer"></span>
             @if (isRecord()) {
-              <span class="notice ok">Nouveau record sur ce circuit !</span>
+              <span class="notice ok">{{ t('Nouveau record sur ce circuit !') }}</span>
             } @else if (best(); as b) {
-              <span class="muted num">Record : {{ dur(b.timeSec) }}</span>
+              <span class="muted num">{{ t('Record : {a}', { a: dur(b.timeSec) }) }}</span>
             }
             @if (courseOf(c.courseId)?.winner; as w) {
               <span class="muted num winner">
-                Vainqueur : {{ dur(w.timeSec) }} ({{ w.rider }})
+                {{ t('Vainqueur : {a} ({b})', { a: dur(w.timeSec), b: w.rider }) }}
                 @if (c.completed && c.timeSec !== null) {
-                  , écart +{{ dur(max0(c.timeSec - w.timeSec)) }}
+                  {{ t(', écart +{a}', { a: dur(max0(c.timeSec - w.timeSec)) }) }}
                 }
               </span>
             }
@@ -81,27 +82,27 @@ import { TopBar } from '../shared/top-bar';
           </section>
         }
 
-        @if (s.testResult; as t) {
-          <section class="panel test" [class.invalid]="!t.valid">
-            @if (t.valid) {
+        @if (s.testResult; as tr) {
+          <section class="panel test" [class.invalid]="!tr.valid">
+            @if (tr.valid) {
               <div>
                 <div class="muted">
-                  {{ t.type === 'rampe' ? 'Meilleure minute' : 'Moyenne des 20 minutes' }} : {{ t.measured }} W
+                  {{ t('{a} : {b} W', { a: tr.type === 'rampe' ? t('Meilleure minute') : t('Moyenne des 20 minutes'), b: tr.measured }) }}
                 </div>
-                <div class="new-ftp">Nouvelle FTP : <b class="num">{{ t.ftp }} W</b>&nbsp;
-                  <span class="muted">(actuelle : {{ data.ftp() }} W)</span>
+                <div class="new-ftp">{{ t('Nouvelle FTP :') }} <b class="num">{{ tr.ftp }} W</b>&nbsp;
+                  <span class="muted">{{ t('(actuelle : {a} W)', { a: data.ftp() }) }}</span>
                 </div>
               </div>
               <span class="spacer"></span>
               @if (applied()) {
-                <span class="notice ok">FTP mise à jour, zones recalculées.</span>
+                <span class="notice ok">{{ t('FTP mise à jour, zones recalculées.') }}</span>
               } @else {
-                <button class="btn primary" (click)="applyFtp(t.ftp, t.type)">Valider cette FTP</button>
+                <button class="btn primary" (click)="applyFtp(tr.ftp, tr.type)">{{ t('Valider cette FTP') }}</button>
               }
             } @else {
               <div>
-                <b>Test non retenu</b>
-                <div class="muted">{{ t.reason }}</div>
+                <b>{{ t('Test non retenu') }}</b>
+                <div class="muted">{{ t(tr.reason) }}</div>
               </div>
             }
           </section>
@@ -109,24 +110,24 @@ import { TopBar } from '../shared/top-bar';
 
         @if (s.summary; as sum) {
           <section class="stats">
-            <div class="panel stat"><span>Durée</span><b class="num">{{ dur(sum.durationSec) }}</b></div>
-            <div class="panel stat"><span>Puissance moy.</span><b class="num">{{ sum.avgPower }} W</b></div>
-            <div class="panel stat"><span>Normalisée</span><b class="num">{{ sum.normalizedPower }} W</b></div>
-            <div class="panel stat"><span>IF</span><b class="num">{{ dec(sum.intensityFactor) }}</b></div>
-            <div class="panel stat"><span>TSS</span><b class="num">{{ sum.tss }}</b></div>
-            <div class="panel stat"><span>Cadence moy.</span><b class="num">{{ sum.avgCadence ?? '—' }} rpm</b></div>
-            <div class="panel stat"><span>FC moy. / max</span>
+            <div class="panel stat"><span>{{ t('Durée') }}</span><b class="num">{{ dur(sum.durationSec) }}</b></div>
+            <div class="panel stat"><span>{{ t('Puissance moy.') }}</span><b class="num">{{ sum.avgPower }} W</b></div>
+            <div class="panel stat"><span>{{ t('Normalisée') }}</span><b class="num">{{ sum.normalizedPower }} W</b></div>
+            <div class="panel stat"><span>{{ t('IF') }}</span><b class="num">{{ dec(sum.intensityFactor) }}</b></div>
+            <div class="panel stat"><span>{{ t('TSS') }}</span><b class="num">{{ sum.tss }}</b></div>
+            <div class="panel stat"><span>{{ t('Cadence moy.') }}</span><b class="num">{{ t('{a} rpm', { a: sum.avgCadence ?? '—' }) }}</b></div>
+            <div class="panel stat"><span>{{ t('FC moy. / max') }}</span>
               <b class="num">{{ sum.avgHr ?? '—' }} / {{ sum.maxHr ?? '—' }}</b></div>
-            <div class="panel stat"><span>Travail</span><b class="num">{{ sum.workKj }} kJ</b></div>
+            <div class="panel stat"><span>{{ t('Travail') }}</span><b class="num">{{ t('{a} kJ', { a: sum.workKj }) }}</b></div>
           </section>
 
           <section class="panel two">
             <div>
-              <h3>Temps par zone</h3>
+              <h3>{{ t('Temps par zone') }}</h3>
               <div class="zones">
                 @for (z of zoneBars(); track z.zone) {
                   <div class="zrow">
-                    <span class="zl">Z{{ z.zone }} {{ z.name }}</span>
+                    <span class="zl">Z{{ z.zone }} {{ t(z.name) }}</span>
                     <span class="zbar"><i [style.width.%]="z.pct" [style.background]="z.color"></i></span>
                     <span class="num zt">{{ dur(z.seconds) }}</span>
                   </div>
@@ -134,7 +135,7 @@ import { TopBar } from '../shared/top-bar';
               </div>
             </div>
             <div>
-              <h3>Courbe</h3>
+              <h3>{{ t('Courbe') }}</h3>
               @if (points().length > 1) {
                 <app-session-chart [points]="points()" />
               }
@@ -143,21 +144,21 @@ import { TopBar } from '../shared/top-bar';
         }
 
         <section class="panel">
-          <h3>Comment c'était ?</h3>
+          <h3>{{ t("Comment c'était ?") }}</h3>
           <div class="feelings">
             @for (f of feelings; track f.value) {
               <button class="btn" [class.primary]="s.feeling === f.value" (click)="setFeeling(f.value)">
-                {{ f.value }} — {{ f.label }}
+                {{ f.value }}. {{ t(f.label) }}
               </button>
             }
           </div>
           <label class="field">
-            Note (facultatif)
+            {{ t('Note (facultatif)') }}
             <textarea
               rows="2"
               [value]="s.note"
               (blur)="setNote($any($event.target).value)"
-              placeholder="Jambes, fatigue, sommeil…"
+              [placeholder]="t('Jambes, fatigue, sommeil…')"
             ></textarea>
           </label>
         </section>
@@ -166,13 +167,13 @@ import { TopBar } from '../shared/top-bar';
           <div class="row">
             <span class="spacer"></span>
             <button class="btn danger small" (click)="remove()">
-              {{ confirmDelete() ? 'Toucher encore pour supprimer' : 'Supprimer la séance' }}
+              {{ confirmDelete() ? t('Toucher encore pour supprimer') : t('Supprimer la séance') }}
             </button>
           </div>
         }
       </div>
     } @else if (notFound()) {
-      <div class="page"><p class="notice error">Séance introuvable.</p></div>
+      <div class="page"><p class="notice error">{{ t('Séance introuvable.') }}</p></div>
     }
   `,
   styles: `
@@ -301,6 +302,7 @@ import { TopBar } from '../shared/top-bar';
   `,
 })
 export class SessionPage implements OnInit {
+  readonly t = inject(I18nService).t;
   readonly id = input.required<string>();
   readonly fin = input(false, { transform: (v: unknown) => v === '1' || v === true });
 
@@ -319,8 +321,8 @@ export class SessionPage implements OnInit {
   readonly dur = formatDuration;
   readonly dec = (v: number) => formatDecimal(v);
   readonly date = formatDateTime;
-  readonly km = (m: number) => (m / 1000).toFixed(1).replace('.', ',');
-  readonly speed = (m: number, sec: number) => ((m / sec) * 3.6).toFixed(1).replace('.', ',');
+  readonly km = (m: number) => formatDecimal(m / 1000, 1);
+  readonly speed = (m: number, sec: number) => formatDecimal((m / sec) * 3.6, 1);
   private readonly allSessions = signal<Session[]>([]);
   readonly courseOf = (id: string) => this.data.findAnyCourse(id) ?? null;
   readonly max0 = (v: number) => Math.max(0, v);

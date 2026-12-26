@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { DifficultyLevel, levelInfo } from '@gruppetto/core';
+import { DifficultyLevel, levelInfo, tr } from '@gruppetto/core';
 
 /** Pastille de niveau (Facile, Modéré…), avec la note ou une plage de niveaux. */
 @Component({
@@ -27,8 +27,8 @@ export class LevelBadge {
   readonly text = computed(() => {
     const from = this.from() ?? this.level();
     const to = this.to();
-    if (to && to !== from) return `${levelInfo(from).name} → ${levelInfo(to).name}`;
+    if (to && to !== from) return `${tr(levelInfo(from).name)} → ${tr(levelInfo(to).name)}`;
     const s = this.score();
-    return s === null ? this.info().name : `${this.info().name} (${s})`;
+    return s === null ? tr(this.info().name) : `${tr(this.info().name)} (${s})`;
   });
 }

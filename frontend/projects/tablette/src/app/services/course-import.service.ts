@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { CourseImportError, CustomCourseDoc, importCourseFile } from '@gruppetto/core';
+import { CourseImportError, CustomCourseDoc, importCourseFile, tr, IMPORT_ERROR_MESSAGES } from '@gruppetto/core';
 import { DataService } from './data.service';
 import { LogService } from './log.service';
 import { newId } from './storage';
@@ -47,7 +47,7 @@ export class CourseImportService {
 
   async fromFile(file: File): Promise<void> {
     if (file.size > MAX_BYTES) {
-      this.fail('Ce fichier est trop volumineux pour un circuit (plus de 25 Mo).');
+      this.fail(tr('Ce fichier est trop volumineux pour un circuit (plus de 25 Mo).'));
       return;
     }
     await this.fromText(await file.text(), file.name);
@@ -60,7 +60,7 @@ export class CourseImportService {
       this.pending.set(doc);
       this.log.info(`Circuit lu : ${fileName}, ${doc.points.length} points de profil`);
     } catch (e) {
-      this.fail(e instanceof CourseImportError ? e.message : "Ce fichier n'a pas pu être lu.");
+      this.fail(e instanceof CourseImportError ? tr(IMPORT_ERROR_MESSAGES[e.code]) : tr("Ce fichier n'a pas pu être lu."));
       this.log.warn(`Import de circuit refusé (${fileName}) : ${String(e)}`);
     }
     await this.router.navigateByUrl('/circuit-import');

@@ -4,6 +4,7 @@ import { feelingLabel, formatDateTime, formatDecimal, formatDuration } from './f
 import { ZONES } from './zones';
 import { findWorkout } from './workouts';
 import { levelInfo, workoutRating } from './difficulty';
+import { tr } from './i18n';
 
 export interface ExportContext {
   /** Séances terminées des 7 jours précédant celle-ci (pour les tendances). */
@@ -20,110 +21,151 @@ export interface ExportContext {
   courseBest?: { timeSec: number; count: number };
 }
 
-/** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude. */
+/** Résumé texte d'une séance, prêt à être collé dans une conversation avec Claude (dans la langue de l'appli). */
 export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
   const lines: string[] = [];
   const sum = s.summary;
-  lines.push(`Séance Gruppetto du ${formatDateTime(s.startedAt)}`);
-  lines.push(`Type : ${s.workoutName}${s.category === 'test' ? ' (test FTP)' : ''}${s.course ? ' (circuit en mode simulation)' : ''}`);
+  const dur = formatDuration;
+  lines.push(tr('Séance Gruppetto du {date}', { date: formatDateTime(s.startedAt) }));
+  const kind = s.category === 'test' ? tr(' (test FTP)') : s.course ? tr(' (circuit en mode simulation)') : '';
+  lines.push(tr('Type : {name}', { name: tr(s.workoutName) }) + kind);
   if (s.course) {
     const c = s.course;
     const km = (m: number) => formatDecimal(m / 1000, 1);
+    const end =
+      c.completed && c.timeSec !== null
+        ? tr('bouclé en {t}', { t: dur(c.timeSec) })
+        : tr('arrêté à {km} km', { km: km(c.distanceM) });
     lines.push(
-      `Circuit : ${km(c.lengthM)} km, ${c.gainM} m de dénivelé positif — ${
-        c.completed && c.timeSec !== null
-          ? `bouclé en ${formatDuration(c.timeSec)}`
-          : `arrêté à ${km(c.distanceM)} km`
-      } (pentes ressenties ${c.feltPct} %, vitesse calculée pour ${c.riderKg} kg)`,
+      tr('Circuit : {km} km, {gain} m de dénivelé positif, {end} (pentes ressenties {felt} %, vitesse calculée pour {kg} kg)', {
+        km: km(c.lengthM),
+        gain: c.gainM,
+        end,
+        felt: c.feltPct,
+        kg: c.riderKg,
+      }),
     );
     const ref = findCourse(c.courseId);
     if (ref?.winner) {
       const w = ref.winner;
-      const gap = c.completed && c.timeSec !== null ? ` — écart : +${formatDuration(Math.max(0, c.timeSec - w.timeSec))}` : '';
-      lines.push(`Temps du vainqueur : ${formatDuration(w.timeSec)} (${w.rider}, ${ref.event})${gap}`);
+      lines.push(
+        tr('Temps du vainqueur : {t} ({rider}, {event})', { t: dur(w.timeSec), rider: w.rider, event: tr(ref.event) }) +
+          (c.completed && c.timeSec !== null
+            ? tr(', écart : +{gap}', { gap: dur(Math.max(0, c.timeSec - w.timeSec)) })
+            : ''),
+      );
     }
     if (ctx.courseBest && c.completed && c.timeSec !== null) {
       const b = ctx.courseBest;
       lines.push(
         b.count <= 1
-          ? 'Premier passage terminé sur ce circuit'
+          ? tr('Premier passage terminé sur ce circuit')
           : b.timeSec >= c.timeSec
-            ? `Nouveau record sur ce circuit (${b.count} passages terminés)`
-            : `Meilleur temps sur ce circuit : ${formatDuration(b.timeSec)} (${b.count} passages terminés)`,
+            ? tr('Nouveau record sur ce circuit ({n} passages terminés)', { n: b.count })
+            : tr('Meilleur temps sur ce circuit : {t} ({n} passages terminés)', { t: dur(b.timeSec), n: b.count }),
       );
     }
   }
   const workout = s.category === 'seance' ? (ctx.workout ?? findWorkout(s.workoutId)) : undefined;
   if (workout) {
     const r = workoutRating(workout);
-    lines.push(`Difficulté : niveau ${r.level} ${levelInfo(r.level).name} (note ${r.score}/100)`);
-    if (workout.origin === 'perso') lines.push('Séance perso, créée dans l\'éditeur de Gruppetto');
+    lines.push(
+      tr('Difficulté : niveau {level} {name} (note {score}/100)', {
+        level: r.level,
+        name: tr(levelInfo(r.level).name),
+        score: r.score,
+      }),
+    );
+    if (workout.origin === 'perso') lines.push(tr("Séance perso, créée dans l'éditeur de Gruppetto"));
   }
 
-  const wkg = s.weightKg ? ` — ${formatDecimal(s.ftp / s.weightKg)} W/kg pour ${s.weightKg} kg` : '';
-  lines.push(`FTP utilisée : ${s.ftp} W${wkg}`);
+  lines.push(
+    tr('FTP utilisée : {ftp} W', { ftp: s.ftp }) +
+      (s.weightKg ? tr(', soit {wkg} W/kg pour {kg} kg', { wkg: formatDecimal(s.ftp / s.weightKg), kg: s.weightKg }) : ''),
+  );
 
   if (sum) {
-    lines.push(`Durée : ${formatDuration(sum.durationSec)}`);
+    lines.push(tr('Durée : {t}', { t: dur(sum.durationSec) }));
     lines.push(
-      `Puissance : moyenne ${sum.avgPower} W, normalisée ${sum.normalizedPower} W, max ${sum.maxPower} W`,
+      tr('Puissance : moyenne {avg} W, normalisée {np} W, max {max} W', {
+        avg: sum.avgPower,
+        np: sum.normalizedPower,
+        max: sum.maxPower,
+      }),
     );
     lines.push(
-      `IF : ${formatDecimal(sum.intensityFactor)} — TSS : ${sum.tss} — Travail : ${sum.workKj} kJ`,
+      tr('IF : {if}, TSS : {tss}, travail : {kj} kJ', { if: formatDecimal(sum.intensityFactor), tss: sum.tss, kj: sum.workKj }),
     );
-    lines.push(`Cadence moyenne : ${sum.avgCadence !== null ? `${sum.avgCadence} rpm` : 'non mesurée'}`);
+    lines.push(
+      sum.avgCadence !== null
+        ? tr('Cadence moyenne : {c} rpm', { c: sum.avgCadence })
+        : tr('Cadence moyenne : non mesurée'),
+    );
     lines.push(
       sum.avgHr !== null
-        ? `Fréquence cardiaque : moyenne ${sum.avgHr} bpm, max ${sum.maxHr} bpm`
-        : 'Fréquence cardiaque : non mesurée',
+        ? tr('Fréquence cardiaque : moyenne {avg} bpm, max {max} bpm', { avg: sum.avgHr, max: sum.maxHr })
+        : tr('Fréquence cardiaque : non mesurée'),
     );
     const zones = sum.zones
       .filter((z) => z.seconds > 0)
-      .map((z) => `Z${z.zone} ${ZONES[z.zone - 1].name} ${formatDuration(z.seconds)}`)
-      .join(' · ');
-    lines.push(`Temps par zone : ${zones || 'aucune donnée'}`);
+      .map((z) => `Z${z.zone} ${tr(ZONES[z.zone - 1].name)} ${dur(z.seconds)}`)
+      .join(', ');
+    lines.push(zones ? tr('Temps par zone : {z}', { z: zones }) : tr('Temps par zone : aucune donnée'));
   }
 
   if (ctx.program) {
     const p = ctx.program;
     lines.push(
-      `Programme : ${p.name} — semaine ${p.week}/${p.weeks}, séance ${p.slot}/${p.slots} (${p.done} séance(s) faite(s) sur ${p.total})`,
+      tr('Programme : {name}, semaine {week}/{weeks}, séance {slot}/{slots} ({done} séance(s) faite(s) sur {total})', {
+        name: tr(p.name),
+        week: p.week,
+        weeks: p.weeks,
+        slot: p.slot,
+        slots: p.slots,
+        done: p.done,
+        total: p.total,
+      }),
     );
   }
 
   if (Math.abs(s.intensity - 1) > 0.001) {
     const pct = Math.round((s.intensity - 1) * 100);
-    lines.push(`Intensité ajustée pendant la séance : ${pct > 0 ? '+' : ''}${pct} %`);
+    lines.push(tr('Intensité ajustée pendant la séance : {p} %', { p: `${pct > 0 ? '+' : ''}${pct}` }));
   }
 
   if (s.testResult) {
     const t = s.testResult;
-    const what = t.type === 'rampe' ? 'meilleure minute' : 'moyenne des 20 min';
+    const what = t.type === 'rampe' ? tr('meilleure minute') : tr('moyenne des 20 min');
     lines.push(
-      `Résultat du test : ${what} ${t.measured} W → FTP ${t.ftp} W${t.valid ? '' : ` (non retenu : ${t.reason ?? ''})`}`,
+      tr('Résultat du test : {what} {w} W → FTP {ftp} W', { what, w: t.measured, ftp: t.ftp }) +
+        (t.valid ? '' : tr(' (non retenu : {r})', { r: tr(t.reason ?? '') })),
     );
   }
 
-  lines.push(`Sensation : ${s.feeling ? `${s.feeling}/5 (${feelingLabel(s.feeling)})` : 'non renseignée'}`);
-  if (s.note.trim()) lines.push(`Note : ${s.note.trim()}`);
+  lines.push(
+    s.feeling
+      ? tr('Sensation : {n}/5 ({label})', { n: s.feeling, label: feelingLabel(s.feeling) })
+      : tr('Sensation : non renseignée'),
+  );
+  if (s.note.trim()) lines.push(tr('Note : {note}', { note: s.note.trim() }));
 
   const week = ctx.previousWeek.filter((p) => p.summary);
   const weekTss = week.reduce((a, p) => a + (p.summary?.tss ?? 0), 0);
   const weekSec = week.reduce((a, p) => a + (p.summary?.durationSec ?? 0), 0);
   lines.push('');
-  lines.push('Tendances :');
+  lines.push(tr('Tendances :'));
   lines.push(
-    `- 7 jours précédents : ${week.length} séance(s), ${formatDuration(weekSec)} au total, TSS cumulé ${weekTss}`,
+    tr('- 7 jours précédents : {n} séance(s), {t} au total, TSS cumulé {tss}', { n: week.length, t: dur(weekSec), tss: weekTss }),
   );
   if (ctx.ftp30DaysAgo !== null && ctx.ftp30DaysAgo !== s.ftp) {
     const diff = s.ftp - ctx.ftp30DaysAgo;
-    lines.push(`- FTP sur 30 jours : ${ctx.ftp30DaysAgo} W → ${s.ftp} W (${diff > 0 ? '+' : ''}${diff} W)`);
+    lines.push(
+      tr('- FTP sur 30 jours : {a} W → {b} W ({d} W)', { a: ctx.ftp30DaysAgo, b: s.ftp, d: `${diff > 0 ? '+' : ''}${diff}` }),
+    );
   }
   lines.push('');
   const context = ctx.userContext?.trim();
-  if (context) lines.push(`Contexte : ${context}`);
-  lines.push(
-    'Séance enregistrée avec Gruppetto sur home trainer. Analyse-la et dis-moi comment ajuster les suivantes.',
-  );
+  if (context) lines.push(tr('Contexte : {c}', { c: context }));
+  lines.push(tr('Séance enregistrée avec Gruppetto sur home trainer. Analyse-la et dis-moi comment ajuster les suivantes.'));
   return lines.join('\n');
 }

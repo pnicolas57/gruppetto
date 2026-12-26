@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, inject } from '@angular/core';
 import { SessionPoint, formatDuration } from '@gruppetto/core';
+import { I18nService } from '../services/i18n.service';
 
 /** Courbe d'une séance : consigne (gris), puissance lissée 10 s (orange), FC (rouge). */
 @Component({
@@ -7,13 +8,13 @@ import { SessionPoint, formatDuration } from '@gruppetto/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="legend">
-      <span><i style="background: var(--chart-power)"></i>Puissance</span>
-      <span><i style="background: var(--chart-target)"></i>Consigne</span>
+      <span><i style="background: var(--chart-power)"></i>{{ t('Puissance') }}</span>
+      <span><i style="background: var(--chart-target)"></i>{{ t('Consigne') }}</span>
       @if (hasHr()) {
-        <span><i style="background: var(--chart-hr)"></i>Fréquence cardiaque</span>
+        <span><i style="background: var(--chart-hr)"></i>{{ t('Fréquence cardiaque') }}</span>
       }
       <span class="spacer"></span>
-      <span class="muted num">max {{ maxPower() }} W</span>
+      <span class="muted num">{{ t('max {a} W', { a: maxPower() }) }}</span>
     </div>
     <svg viewBox="0 0 1000 240" preserveAspectRatio="none">
       @for (g of grid(); track g.y) {
@@ -78,6 +79,7 @@ import { SessionPoint, formatDuration } from '@gruppetto/core';
   `,
 })
 export class SessionChart {
+  readonly t = inject(I18nService).t;
   readonly points = input.required<SessionPoint[]>();
 
   private readonly smoothed = computed(() => {

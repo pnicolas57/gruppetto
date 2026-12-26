@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { Course, courseLength, elevationAt } from '@gruppetto/core';
+import { Course, courseLength, elevationAt, formatDecimal, _t } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 
 /**
@@ -14,7 +14,7 @@ export function gradeColor(g: number): string {
   return '#1f2225';
 }
 
-export const GRADE_LEGEND = 'vert moins de 4 %, bleu de 4 à 7 %, rouge de 7 à 10 %, noir au-delà';
+export const GRADE_LEGEND = _t('vert moins de 4 %, bleu de 4 à 7 %, rouge de 7 à 10 %, noir au-delà');
 
 let nextId = 0;
 
@@ -160,7 +160,7 @@ export class ElevationProfile {
   readonly maxEle = computed(() => Math.round(this.bounds().max));
   readonly km = computed(() => {
     const { from, to } = this.range();
-    return ((to - from) / 1000).toFixed(1).replace('.', ',');
+    return formatDecimal((to - from) / 1000, 1);
   });
 
   private x(d: number): number {

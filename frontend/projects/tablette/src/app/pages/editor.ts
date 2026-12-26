@@ -14,13 +14,13 @@ import {
   formatDuration,
   levelInfo,
   newCustomWorkout,
-  validateCustomWorkout,
-} from '@gruppetto/core';
+  validateCustomWorkout, _t, tr } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { newId } from '../services/storage';
 import { Stepper } from '../shared/stepper';
 import { TopBar } from '../shared/top-bar';
 import { WorkoutProfile } from '../shared/workout-profile';
+import { I18nService } from '../services/i18n.service';
 
 const EDITABLE_TYPES: WorkoutType[] = [
   'recuperation',
@@ -36,9 +36,9 @@ const EDITABLE_TYPES: WorkoutType[] = [
 ];
 
 const BLOCK_NAMES: Record<EditorBlock['kind'], string> = {
-  steady: 'Palier',
-  ramp: 'Progression',
-  repeat: 'Répétitions',
+  steady: _t('Palier'),
+  ramp: _t('Progression'),
+  repeat: _t('Répétitions'),
 };
 
 /** Pas d'une durée selon sa valeur : fin pour les efforts courts, à la minute pour les longs. */
@@ -56,7 +56,7 @@ const clampPct = (p: number) =>
   imports: [TopBar, WorkoutProfile, Stepper],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <app-top-bar [title]="isEdit() ? 'Modifier la séance' : 'Nouvelle séance'" />
+    <app-top-bar [title]="isEdit() ? t('Modifier la séance') : t('Nouvelle séance')" />
     @if (doc(); as d) {
       <div class="page layout">
         <section class="panel preview">
@@ -66,33 +66,33 @@ const clampPct = (p: number) =>
               <span class="num"><b>{{ fmt(total()) }}</b></span>
               @if (w.rating; as r) {
                 <span class="badge" [style.background]="level().color + '26'" [style.color]="level().color">
-                  {{ level().name }} ({{ r.score }})
+                  {{ t(level().name) }} ({{ r.score }})
                 </span>
-                <span class="muted small">note calculée par l'appli</span>
+                <span class="muted small">{{ t("note calculée par l'appli") }}</span>
               }
             </div>
           } @else {
-            <p class="muted">Ajoute un bloc pour voir le profil de la séance.</p>
+            <p class="muted">{{ t('Ajoute un bloc pour voir le profil de la séance.') }}</p>
           }
         </section>
 
         <section class="panel grid infos">
           <label class="field">
-            Nom
-            <input type="text" [value]="d.name" maxlength="60" placeholder="Ex. : Mes intervalles du mardi"
+            {{ t('Nom') }}
+            <input type="text" [value]="d.name" maxlength="60" [placeholder]="t('Ex. : Mes intervalles du mardi')"
               (input)="patch({ name: $any($event.target).value })" />
           </label>
           <label class="field">
-            Description (facultatif)
-            <textarea rows="2" [value]="d.description" placeholder="Objectif, conseils…"
+            {{ t('Description (facultatif)') }}
+            <textarea rows="2" [value]="d.description" [placeholder]="t('Objectif, conseils…')"
               (input)="patch({ description: $any($event.target).value })"></textarea>
           </label>
           <div class="field">
-            Type
+            {{ t('Type') }}
             <div class="chips">
-              @for (t of types; track t) {
-                <button type="button" class="chip" [class.on]="d.type === t" (click)="patch({ type: t })">
-                  {{ typeLabel(t) }}
+              @for (ty of types; track ty) {
+                <button type="button" class="chip" [class.on]="d.type === ty" (click)="patch({ type: ty })">
+                  {{ typeLabel(ty) }}
                 </button>
               }
             </div>
@@ -106,57 +106,57 @@ const clampPct = (p: number) =>
                 <b>{{ i + 1 }}. {{ blockName(b) }}</b>
                 <span class="muted num">{{ fmt(blockDur(b)) }}</span>
                 <span class="spacer"></span>
-                <button type="button" class="icon" (click)="move(i, -1)" [disabled]="i === 0" aria-label="Monter le bloc">↑</button>
+                <button type="button" class="icon" (click)="move(i, -1)" [disabled]="i === 0" [attr.aria-label]="t('Monter le bloc')">↑</button>
                 <button type="button" class="icon" (click)="move(i, 1)" [disabled]="i === d.blocks.length - 1"
-                  aria-label="Descendre le bloc">↓</button>
-                <button type="button" class="icon" (click)="duplicate(i)" aria-label="Dupliquer le bloc">⧉</button>
-                <button type="button" class="icon danger" (click)="remove(i)" aria-label="Supprimer le bloc">✕</button>
+                  [attr.aria-label]="t('Descendre le bloc')">↓</button>
+                <button type="button" class="icon" (click)="duplicate(i)" [attr.aria-label]="t('Dupliquer le bloc')">⧉</button>
+                <button type="button" class="icon danger" (click)="remove(i)" [attr.aria-label]="t('Supprimer le bloc')">✕</button>
               </div>
 
               @switch (b.kind) {
                 @case ('steady') {
                   <div class="fields">
-                    <app-stepper label="Durée" [text]="fmt(b.durationSec)"
+                    <app-stepper [label]="t('Durée')" [text]="fmt(b.durationSec)"
                       (dec)="setDur(i, 'durationSec', -1)" (inc)="setDur(i, 'durationSec', 1)" />
-                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.pct) + ' (' + watts(b.pct) + ')'"
+                    <app-stepper [label]="t('Intensité (% FTP)')" [text]="pct(b.pct) + ' (' + watts(b.pct) + ')'"
                       (dec)="setPct(i, 'pct', -1)" (inc)="setPct(i, 'pct', 1)" />
-                    <app-stepper label="Cadence" [text]="cad(b.cadence)"
+                    <app-stepper [label]="t('Cadence')" [text]="cad(b.cadence)"
                       (dec)="setCad(i, null, -1)" (inc)="setCad(i, null, 1)" />
                   </div>
                 }
                 @case ('ramp') {
                   <div class="fields">
-                    <app-stepper label="Durée" [text]="fmt(b.durationSec)"
+                    <app-stepper [label]="t('Durée')" [text]="fmt(b.durationSec)"
                       (dec)="setDur(i, 'durationSec', -1)" (inc)="setDur(i, 'durationSec', 1)" />
-                    <app-stepper label="Départ (% FTP)" [text]="pct(b.from)"
+                    <app-stepper [label]="t('Départ (% FTP)')" [text]="pct(b.from)"
                       (dec)="setPct(i, 'from', -1)" (inc)="setPct(i, 'from', 1)" />
-                    <app-stepper label="Arrivée (% FTP)" [text]="pct(b.to)"
+                    <app-stepper [label]="t('Arrivée (% FTP)')" [text]="pct(b.to)"
                       (dec)="setPct(i, 'to', -1)" (inc)="setPct(i, 'to', 1)" />
                   </div>
                 }
                 @case ('repeat') {
                   <div class="fields">
-                    <app-stepper label="Nombre de répétitions" [text]="b.times + ' ×'"
+                    <app-stepper [label]="t('Nombre de répétitions')" [text]="b.times + ' ×'"
                       (dec)="setTimes(i, -1)" (inc)="setTimes(i, 1)" />
                   </div>
                   <div class="sub">{{ partTitle(b.work.pct, b.rest.pct, 1) }}</div>
                   <div class="fields">
-                    <app-stepper label="Durée" [text]="fmt(b.work.durationSec)"
+                    <app-stepper [label]="t('Durée')" [text]="fmt(b.work.durationSec)"
                       (dec)="setPartDur(i, 'work', -1)" (inc)="setPartDur(i, 'work', 1)" />
-                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.work.pct) + ' (' + watts(b.work.pct) + ')'"
+                    <app-stepper [label]="t('Intensité (% FTP)')" [text]="pct(b.work.pct) + ' (' + watts(b.work.pct) + ')'"
                       (dec)="setPartPct(i, 'work', -1)" (inc)="setPartPct(i, 'work', 1)" />
-                    <app-stepper label="Cadence" [text]="cad(b.work.cadence)"
+                    <app-stepper [label]="t('Cadence')" [text]="cad(b.work.cadence)"
                       (dec)="setCad(i, 'work', -1)" (inc)="setCad(i, 'work', 1)" />
                   </div>
                   <div class="sub">{{ partTitle(b.work.pct, b.rest.pct, 2) }}</div>
                   <div class="fields">
-                    <app-stepper label="Durée" [text]="fmt(b.rest.durationSec)"
+                    <app-stepper [label]="t('Durée')" [text]="fmt(b.rest.durationSec)"
                       (dec)="setPartDur(i, 'rest', -1)" (inc)="setPartDur(i, 'rest', 1)" />
-                    <app-stepper label="Intensité (% FTP)" [text]="pct(b.rest.pct) + ' (' + watts(b.rest.pct) + ')'"
+                    <app-stepper [label]="t('Intensité (% FTP)')" [text]="pct(b.rest.pct) + ' (' + watts(b.rest.pct) + ')'"
                       (dec)="setPartPct(i, 'rest', -1)" (inc)="setPartPct(i, 'rest', 1)" />
                     <label class="check">
                       <input type="checkbox" [checked]="b.restAfterLast" (change)="toggleRestAfterLast(i)" />
-                      {{ b.work.pct >= b.rest.pct ? 'Récupération aussi après la dernière' : '2e partie aussi après la dernière' }}
+                      {{ b.work.pct >= b.rest.pct ? t('Récupération aussi après la dernière') : t('2e partie aussi après la dernière') }}
                     </label>
                   </div>
                 }
@@ -165,10 +165,10 @@ const clampPct = (p: number) =>
           }
 
           <div class="add">
-            <span class="muted">Ajouter :</span>
-            <button type="button" class="btn" (click)="add('steady')">+ Palier</button>
-            <button type="button" class="btn" (click)="add('ramp')">+ Progression</button>
-            <button type="button" class="btn" (click)="add('repeat')">+ Répétitions</button>
+            <span class="muted">{{ t('Ajouter :') }}</span>
+            <button type="button" class="btn" (click)="add('steady')">{{ t('+ Palier') }}</button>
+            <button type="button" class="btn" (click)="add('ramp')">{{ t('+ Progression') }}</button>
+            <button type="button" class="btn" (click)="add('repeat')">{{ t('+ Répétitions') }}</button>
           </div>
         </section>
 
@@ -183,16 +183,16 @@ const clampPct = (p: number) =>
         <div class="row actions">
           @if (isEdit()) {
             <button type="button" class="btn danger" (click)="deleteDoc()">
-              {{ confirmDelete() ? 'Toucher encore pour supprimer' : 'Supprimer la séance' }}
+              {{ confirmDelete() ? t('Toucher encore pour supprimer') : t('Supprimer la séance') }}
             </button>
           }
           <span class="spacer"></span>
-          <button type="button" class="btn ghost" (click)="cancel()">Annuler</button>
-          <button type="button" class="btn primary" (click)="save()">Enregistrer</button>
+          <button type="button" class="btn ghost" (click)="cancel()">{{ t('Annuler') }}</button>
+          <button type="button" class="btn primary" (click)="save()">{{ t('Enregistrer') }}</button>
         </div>
       </div>
     } @else if (notFound()) {
-      <div class="page"><p class="notice error">Séance introuvable ou non modifiable.</p></div>
+      <div class="page"><p class="notice error">{{ t('Séance introuvable ou non modifiable.') }}</p></div>
     }
   `,
   styles: `
@@ -344,6 +344,7 @@ const clampPct = (p: number) =>
   `,
 })
 export class EditorPage implements OnInit {
+  readonly t = inject(I18nService).t;
   /** Séance perso à modifier (route /editeur/:id). */
   readonly id = input<string | undefined>();
   /** Séance à dupliquer (route /editeur?copie=…). */
@@ -390,11 +391,11 @@ export class EditorPage implements OnInit {
   }
 
   typeLabel(t: WorkoutType): string {
-    return WORKOUT_TYPE_LABELS[t];
+    return tr(WORKOUT_TYPE_LABELS[t]);
   }
 
   blockName(b: EditorBlock): string {
-    return BLOCK_NAMES[b.kind];
+    return tr(BLOCK_NAMES[b.kind]);
   }
 
   blockDur(b: EditorBlock): number {
@@ -411,12 +412,12 @@ export class EditorPage implements OnInit {
 
   /** « Effort » / « Récupération », ou « 1re / 2e partie » quand la 2e est la plus intense. */
   partTitle(first: number, second: number, n: 1 | 2): string {
-    if (first >= second) return n === 1 ? 'Effort' : 'Récupération';
-    return n === 1 ? '1re partie' : '2e partie (plus intense)';
+    if (first >= second) return n === 1 ? tr('Effort') : tr('Récupération');
+    return n === 1 ? tr('1re partie') : tr('2e partie (plus intense)');
   }
 
   cad(c: number | undefined): string {
-    return c ? `${c} rpm` : 'libre';
+    return c ? `${c} rpm` : this.t('libre');
   }
 
   // --- Modifications ---
