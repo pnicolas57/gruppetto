@@ -40,6 +40,7 @@ export const routes: Routes = [
   { path: 'circuit-effort', loadComponent: () => import('./pages/circuit-ride').then((m) => m.CircuitRidePage) },
   { path: 'seance/:id', loadComponent: () => import('./pages/session').then((m) => m.SessionPage) },
   { path: 'historique', loadComponent: () => import('./pages/history').then((m) => m.HistoryPage) },
+  { path: 'theme-ia', loadComponent: () => import('./pages/theme-ai').then((m) => m.ThemeAiPage) },
   { path: 'reglages', loadComponent: () => import('./pages/settings').then((m) => m.SettingsPage) },
   { path: '**', redirectTo: '' },
 ];

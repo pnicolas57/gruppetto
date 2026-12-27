@@ -14,3 +14,7 @@ export * from './ftms';
 export * from './format';
 export * from './export-claude';
 export * from './i18n';
+export * from './themes';
+export * from './themes-builtin';
+export * from './theme-preview';
+export * from './theme-prompt';

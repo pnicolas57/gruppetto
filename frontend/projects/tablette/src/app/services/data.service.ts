@@ -25,7 +25,7 @@ import {
   computeFtpTest,
   estimateStartingFtp,
   findWorkout,
-  summarize, _t, tr } from '@gruppetto/core';
+  summarize, _t, tr, BUILTIN_THEMES, ResolvedTheme, ThemeDoc, resolveTheme, themeAttrs, themeVars, validateTheme } from '@gruppetto/core';
 import { I18nService } from './i18n.service';
 import { BackupData, StorageBackend, createStorage, newId } from './storage';
 
@@ -58,7 +58,15 @@ export interface SavedDevice {
  * Données de l'application : réglages, historique de FTP et séances.
  * Point d'entrée unique vers le stockage local.
  */
-export type AppTheme = 'borne' | 'carnet' | 'galet' | 'velodrome' | 'dossard' | 'topo';
+/** Identifiant de thème : un des six thèmes livrés, ou « theme-… » pour un thème importé. */
+export type AppTheme = string;
+
+/** Thème importé (fonction Pro), conservé dans les réglages (`customThemes`) et donc dans la sauvegarde. */
+export interface CustomTheme {
+  id: string;
+  doc: ThemeDoc;
+  importedAt: string;
+}
 
 export interface ThemeInfo {
   id: AppTheme;
@@ -68,19 +76,60 @@ export interface ThemeInfo {
   swatches: [string, string, string];
   /** Forme des coins, montrée dans l'aperçu. */
   corner: string;
+  /** Thème importé (supprimable). */
+  custom: boolean;
+  doc: ThemeDoc;
 }
 
-export const THEMES: readonly ThemeInfo[] = [
-  { id: 'borne', label: _t('Borne'), description: _t("Sombre, comme l'asphalte et les panneaux de col. Coins droits."), swatches: ['#34383c', '#f4f4f1', '#c8302c'], corner: '0' },
-  { id: 'carnet', label: _t('Road book'), description: _t('Clair, papier, encre et filets. Le plus contrasté.'), swatches: ['#fafaf7', '#1b2430', '#c62828'], corner: '0' },
-  { id: 'galet', label: _t('Galet'), description: _t('Sombre et tout en rondeurs : cadran de pente, boutons arrondis.'), swatches: ['#27343b', '#e7eef0', '#e76f51'], corner: '18px' },
-  { id: 'velodrome', label: _t('Vélodrome'), description: _t('Clair, bois de piste et ovales cernés des lignes bleue, noire et rouge.'), swatches: ['#ead7b7', '#2f5d50', '#cf2e2e'], corner: '999px' },
-  { id: 'dossard', label: _t('Dossard'), description: _t("Bleu marine, gros chiffres sur des dossards à coins coupés et trous d'épingle."), swatches: ['#1d3557', '#fbfbf8', '#e63946'], corner: '0' },
-  { id: 'topo', label: _t('Topo'), description: _t("Clair, couleurs de carte de randonnée, angles doux et teintes d'altitude."), swatches: ['#eef0e6', '#2f6e9e', '#c0392b'], corner: '8px' },
-];
+/** Thèmes importés relus depuis les réglages (les entrées devenues invalides sont écartées). */
+function parseCustomThemes(raw: string | undefined): CustomTheme[] {
+  try {
+    const list = JSON.parse(raw ?? '[]') as CustomTheme[];
+    return Array.isArray(list)
+      ? list.flatMap((c) => {
+          const check = validateTheme(c?.doc);
+          return check.doc && typeof c.id === 'string' ? [{ ...c, doc: check.doc }] : [];
+        })
+      : [];
+  } catch {
+    return [];
+  }
+}
 
-export function isTheme(v: unknown): v is AppTheme {
-  return THEMES.some((t) => t.id === v);
+/** Coins de l'aperçu dans les réglages, d'après l'arrondi des panneaux. */
+function previewCorner(radius: number): string {
+  return radius >= 30 ? '999px' : radius >= 20 ? '18px' : radius >= 10 ? '8px' : '0';
+}
+
+function themeInfo(id: string, doc: ThemeDoc, custom: boolean): ThemeInfo {
+  const r = resolveTheme(doc);
+  return { id, label: doc.name, description: doc.description ?? '', swatches: r.swatches, corner: previewCorner(r.shape.radius), custom, doc };
+}
+
+/** Les six thèmes livrés (nom et description traduits à l'affichage). */
+export const THEMES: readonly ThemeInfo[] = BUILTIN_THEMES.map((b) => themeInfo(b.id, b.doc, false));
+
+// Textes des thèmes livrés, pour les traductions.
+_t('Borne');
+_t("Sombre, comme l'asphalte et les panneaux de col. Coins droits.");
+_t('Road book');
+_t('Clair, papier, encre et filets. Le plus contrasté.');
+_t('Galet');
+_t('Sombre et tout en rondeurs : cadran de pente, boutons arrondis.');
+_t('Vélodrome');
+_t('Clair, bois de piste et ovales cernés des lignes bleue, noire et rouge.');
+_t('Dossard');
+_t("Bleu marine, gros chiffres sur des dossards à coins coupés et trous d'épingle.");
+_t('Topo');
+_t("Clair, couleurs de carte de randonnée, angles doux et teintes d'altitude.");
+
+/** Pose un thème sur un élément : variables CSS et attributs data-* des options de style. */
+export function applyThemeTo(el: HTMLElement, theme: ResolvedTheme): { vars: Record<string, string>; attrs: Record<string, string> } {
+  const vars = themeVars(theme);
+  const attrs = themeAttrs(theme);
+  for (const [k, v] of Object.entries(vars)) el.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(attrs)) el.dataset[k] = v;
+  return { vars, attrs };
 }
 
 @Injectable({ providedIn: 'root' })
@@ -96,8 +145,16 @@ export class DataService {
   readonly freeRideWatts = signal(80);
   /** Circuits : pentes ressenties (50 à 100 % de la pente réelle). */
   readonly feltPct = signal(100);
-  /** Apparence : « borne » (sombre, asphalte et panneaux de col) ou « carnet » (clair, road book). */
+  /** Apparence : identifiant du thème choisi (livré ou importé). */
   readonly theme = signal<AppTheme>('borne');
+  /** Fonctions Pro débloquées. L'achat intégré n'existe pas encore : tout est ouvert en attendant. */
+  readonly proUnlocked = signal(true);
+  /** Thèmes importés (fonction Pro). */
+  readonly customThemes = signal<CustomTheme[]>([]);
+  /** Tous les thèmes proposés : les six livrés puis les thèmes importés. */
+  readonly themes = computed<ThemeInfo[]>(() => [...THEMES, ...this.customThemes().map((c) => themeInfo(c.id, c.doc, true))]);
+  /** Thème en cours, complet. */
+  readonly themeResolved = computed(() => resolveTheme((this.themes().find((t) => t.id === this.theme()) ?? THEMES[0]).doc));
   /** Premier lancement guidé terminé. */
   readonly onboarded = signal(false);
   /** Contexte personnel ajouté à l'export pour Claude (objectifs, forme…). */
@@ -147,7 +204,8 @@ export class DataService {
     this.heartRate.set(s['heartRate'] ? JSON.parse(s['heartRate']) : null);
     if (s['freeRideWatts']) this.freeRideWatts.set(Number(s['freeRideWatts']));
     if (s['feltPct']) this.feltPct.set(Math.min(100, Math.max(50, Number(s['feltPct']) || 100)));
-    this.applyTheme(isTheme(s['theme']) ? s['theme'] : 'borne');
+    this.customThemes.set(parseCustomThemes(s['customThemes']));
+    this.applyTheme(this.themes().some((t) => t.id === s['theme']) ? s['theme'] : 'borne');
     this.i18n.init(s['lang']);
     this.claudeContext.set(s['claudeContext'] ?? '');
     try {
@@ -372,12 +430,38 @@ export class DataService {
     await this.storage.setSetting('theme', theme);
   }
 
+  /** Aperçu d'un thème sans l'enregistrer (null : revient au thème choisi). */
+  previewTheme(doc: ThemeDoc | null): void {
+    if (doc) applyThemeTo(document.documentElement, resolveTheme(doc));
+    else this.applyTheme(this.theme());
+  }
+
+  /** Enregistre un thème importé (validé) et le choisit. */
+  async saveCustomTheme(doc: ThemeDoc): Promise<string> {
+    const id = `theme-${newId()}`;
+    const list = [...this.customThemes(), { id, doc, importedAt: new Date().toISOString() }];
+    this.customThemes.set(list);
+    await this.storage.setSetting('customThemes', JSON.stringify(list));
+    await this.setTheme(id);
+    return id;
+  }
+
+  /** Supprime un thème importé ; revient au thème Borne s'il était choisi. */
+  async deleteCustomTheme(id: string): Promise<void> {
+    const list = this.customThemes().filter((t) => t.id !== id);
+    this.customThemes.set(list);
+    await this.storage.setSetting('customThemes', JSON.stringify(list));
+    if (this.theme() === id) await this.setTheme('borne');
+  }
+
   private applyTheme(theme: AppTheme): void {
     this.theme.set(theme);
-    document.documentElement.dataset['theme'] = theme;
-    // Copie synchrone, relue par index.html au démarrage pour éviter un flash de l'autre thème.
+    const el = document.documentElement;
+    el.dataset['theme'] = theme;
+    const applied = applyThemeTo(el, this.themeResolved());
+    // Copie synchrone, relue par index.html au démarrage pour éviter un flash d'un autre thème.
     try {
-      localStorage.setItem('gruppetto-theme', theme);
+      localStorage.setItem('gruppetto-theme', JSON.stringify({ id: theme, ...applied }));
     } catch {
       /* stockage indisponible : le thème sera appliqué après le chargement des réglages */
     }

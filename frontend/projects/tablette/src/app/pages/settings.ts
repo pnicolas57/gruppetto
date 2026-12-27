@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatDate, tr, LANGS, Lang, _t } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
@@ -10,7 +10,6 @@ import { App } from '@capacitor/app';
 import { registerPlugin } from '@capacitor/core';
 import { DeviceService } from '../services/device.service';
 import { UpdateService } from '../services/update.service';
-import { THEMES } from '../services/data.service';
 import { TopBar } from '../shared/top-bar';
 import { I18nService } from '../services/i18n.service';
 
@@ -81,7 +80,7 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
         <section class="panel grid">
           <h2>{{ t('Apparence') }}</h2>
           <div class="themes">
-            @for (th of themes; track th.id) {
+            @for (th of themes(); track th.id) {
               <button class="theme" [class.on]="data.theme() === th.id" (click)="data.setTheme(th.id)" [attr.aria-pressed]="data.theme() === th.id">
                 <span class="swatch" aria-hidden="true">
                   @for (c of th.swatches; track $index) {
@@ -90,9 +89,21 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
                 </span>
                 <b>{{ t(th.label) }}</b>
                 <span class="muted">{{ t(th.description) }}</span>
+                @if (th.custom) {
+                  <span class="tag">{{ t('Perso') }}</span>
+                }
               </button>
             }
           </div>
+          <div class="row theme-actions">
+            <a class="btn primary" routerLink="/theme-ia">{{ t('Créer un thème avec une IA') }} <span class="tag">Pro</span></a>
+            <button class="btn" (click)="copyTheme()">{{ themeCopied() ? t('Copié !') : t('Copier le JSON du thème') }}</button>
+            <button class="btn" (click)="shareTheme()">{{ t('Partager le fichier du thème') }}</button>
+            @if (currentCustom()) {
+              <button class="btn danger" (click)="deleteTheme()">{{ confirmDelete() ? t('Toucher encore pour supprimer') : t('Supprimer ce thème') }}</button>
+            }
+          </div>
+          <p class="muted">{{ t('Le JSON d’un thème sert de point de départ : donne-le à l’IA avec le prompt pour le modifier.') }}</p>
         </section>
 
         <section class="panel grid">
@@ -211,6 +222,12 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
     .langs .btn {
       flex: 1 1 160px;
     }
+    .theme-actions {
+      flex-wrap: wrap;
+    }
+    .theme-actions .tag {
+      font-size: 13px;
+    }
     .themes {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -308,7 +325,11 @@ export class SettingsPage {
   readonly i18n = inject(I18nService);
   readonly t = this.i18n.t;
   readonly data = inject(DataService);
-  readonly themes = THEMES;
+  readonly themes = computed(() => this.data.themes());
+  readonly themeCopied = signal(false);
+  readonly confirmDelete = signal(false);
+  readonly currentCustom = computed(() => this.data.themes().find((th) => th.id === this.data.theme() && th.custom) ?? null);
+  private readonly currentThemeDoc = computed(() => (this.data.themes().find((th) => th.id === this.data.theme()) ?? this.data.themes()[0]).doc);
   readonly langs = LANGS;
   readonly langMessage = signal<string | null>(null);
   readonly update = inject(UpdateService);
@@ -330,6 +351,30 @@ export class SettingsPage {
     }
     await this.data.setLang(lang);
     location.reload();
+  }
+
+  async copyTheme(): Promise<void> {
+    await this.device.copy(JSON.stringify(this.currentThemeDoc(), null, 2));
+    this.themeCopied.set(true);
+    setTimeout(() => this.themeCopied.set(false), 2500);
+  }
+
+  async shareTheme(): Promise<void> {
+    const doc = this.currentThemeDoc();
+    const slug = doc.name.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'theme';
+    await this.device.shareJson(`gruppetto-theme-${slug}.json`, JSON.stringify(doc, null, 2), doc.name);
+  }
+
+  async deleteTheme(): Promise<void> {
+    const th = this.currentCustom();
+    if (!th) return;
+    if (!this.confirmDelete()) {
+      this.confirmDelete.set(true);
+      setTimeout(() => this.confirmDelete.set(false), 4000);
+      return;
+    }
+    this.confirmDelete.set(false);
+    await this.data.deleteCustomTheme(th.id);
   }
 
   async quit(): Promise<void> {

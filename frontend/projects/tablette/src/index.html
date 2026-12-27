@@ -9,8 +9,18 @@
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <script>
       try {
-        var t = localStorage.getItem('gruppetto-theme');
-        if (['carnet', 'galet', 'velodrome', 'dossard', 'topo'].indexOf(t) >= 0) document.documentElement.dataset.theme = t;
+        // Thème enregistré par l'appli (variables CSS et options), posé avant le chargement pour éviter un flash.
+        var t = JSON.parse(localStorage.getItem('gruppetto-theme') || 'null');
+        if (t && t.vars && t.attrs) {
+          var el = document.documentElement;
+          el.dataset.theme = t.id;
+          Object.keys(t.vars).forEach(function (k) {
+            el.style.setProperty(k, t.vars[k]);
+          });
+          Object.keys(t.attrs).forEach(function (k) {
+            el.dataset[k] = t.attrs[k];
+          });
+        }
       } catch (e) {}
     </script>
   </head>

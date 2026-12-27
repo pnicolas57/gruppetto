@@ -3,6 +3,20 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — thèmes créés avec une IA (Pro)
+
+- Réglages → Apparence → « Créer un thème avec une IA » :
+  - un prompt prêt à coller dans Claude, ChatGPT ou une autre IA ;
+  - l'IA montre d'abord un écran test du thème, puis donne le fichier à importer ;
+  - on colle le texte (ou on choisit le fichier), l'appli le vérifie et s'affiche avec le thème avant de l'enregistrer.
+- Thèmes importés : plusieurs possibles, marqués « Perso », supprimables, inclus dans la sauvegarde.
+- Pour tout thème, livré ou importé : « Copier le JSON du thème » et « Partager le fichier du thème », pour le
+  retoucher avec l'IA ou l'envoyer à quelqu'un.
+- Les six thèmes livrés sont maintenant décrits dans ce même format JSON. Leur affichage est inchangé (comparé
+  pixel par pixel, écran par écran).
+- Contrôles à l'import : contraste des chiffres d'effort, polices incluses seulement, aucun CSS ni lien.
+- Fonction Pro, ouverte à tous tant que l'achat intégré n'existe pas. Format décrit dans docs/format-theme.md.
+
 ## 0.9 — étape F : multilingue (français, anglais, allemand)
 
 - Réglages → Langue : Français, English, Deutsch. Au premier lancement, la langue de l'appareil

@@ -231,28 +231,28 @@ import { I18nService } from '../services/i18n.service';
       justify-content: space-between;
       font-size: 15px;
     }
-    :host-context([data-theme='carnet']) .top .panel {
+    :host-context([data-surfaces='rules']) .top .panel {
       border: 0;
       border-bottom: 3px solid var(--text);
       padding: 4px 0 10px;
     }
-    :host-context([data-theme='carnet']) .metrics {
+    :host-context([data-surfaces='rules']) .metrics {
       gap: 0;
     }
-    :host-context([data-theme='carnet']) .metrics > * {
+    :host-context([data-surfaces='rules']) .metrics > * {
       border: 0;
       border-left: 1px solid var(--text);
       align-items: flex-start;
       padding: 4px 18px;
     }
-    :host-context([data-theme='carnet']) .metrics > :first-child {
+    :host-context([data-surfaces='rules']) .metrics > :first-child {
       border-left: 0;
       padding-left: 0;
     }
-    :host-context([data-theme='carnet']) .grade .big {
+    :host-context([data-surfaces='rules']) .grade .big {
       color: var(--highlight);
     }
-    :host-context([data-theme='carnet']) .controls {
+    :host-context([data-surfaces='rules']) .controls {
       border-top: 3px solid var(--text);
       padding-top: 10px;
     }
@@ -375,10 +375,10 @@ import { I18nService } from '../services/i18n.service';
       .metrics > :nth-child(2) .u {
         font-size: 14px;
       }
-      :host-context([data-theme='carnet']) .metrics > * {
+      :host-context([data-surfaces='rules']) .metrics > * {
         padding: 4px 8px;
       }
-      :host-context([data-theme='carnet']) .metrics > :nth-child(3) {
+      :host-context([data-surfaces='rules']) .metrics > :nth-child(3) {
         border-left: 0;
         padding-left: 0;
       }
@@ -490,10 +490,10 @@ export class CircuitRidePage implements OnInit {
   readonly t = inject(I18nService).t;
   readonly player = inject(CoursePlayerService);
   private readonly data = inject(DataService);
-  /** Bornes kilométriques pour les thèmes à panneaux (Borne, Dossard), profil zoomé sinon. */
-  readonly bornes = computed(() => ['borne', 'dossard'].includes(this.data.theme()));
-  /** Thème Galet : la pente s'affiche dans un cadran de 0 à 16 %. */
-  readonly dial = computed(() => this.data.theme() === 'galet');
+  /** Option « grade » du thème : bornes kilométriques (Borne, Dossard), sinon profil zoomé. */
+  readonly bornes = computed(() => this.data.themeResolved().style.grade === 'bornes');
+  /** Option « grade » du thème : pente dans un cadran de 0 à 16 % (Galet). */
+  readonly dial = computed(() => this.data.themeResolved().style.grade === 'dial');
   readonly dialArc = computed(() => {
     const share = Math.max(0, Math.min(1, this.player.grade() / 16));
     // Arc de 270° : 660 unités de long sur un cercle de rayon 140 (circonférence 880).

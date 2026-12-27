@@ -45,7 +45,7 @@ export class DeviceService {
   }
 
   /** Enregistre un fichier JSON et ouvre le menu de partage (Drive, mail, Fichiers…). */
-  async shareJson(fileName: string, content: string): Promise<void> {
+  async shareJson(fileName: string, content: string, title = 'Sauvegarde Gruppetto'): Promise<void> {
     if (!this.native) {
       const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
       const a = document.createElement('a');
@@ -61,7 +61,7 @@ export class DeviceService {
       directory: Directory.Cache,
       encoding: Encoding.UTF8,
     });
-    await Share.share({ title: 'Sauvegarde Gruppetto', files: [written.uri] });
+    await Share.share({ title, files: [written.uri] });
   }
 
   /** Choisit un fichier JSON et renvoie son contenu (null si annulé). */

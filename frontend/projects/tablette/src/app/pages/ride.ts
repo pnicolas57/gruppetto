@@ -197,25 +197,25 @@ import { I18nService } from '../services/i18n.service';
     .power .label {
       color: var(--sign-muted);
     }
-    :host-context([data-theme='carnet']) .top .panel {
+    :host-context([data-surfaces='rules']) .top .panel {
       border: 0;
       border-bottom: 3px solid var(--text);
       padding: 4px 0 10px;
     }
-    :host-context([data-theme='carnet']) .metrics {
+    :host-context([data-surfaces='rules']) .metrics {
       gap: 0;
     }
-    :host-context([data-theme='carnet']) .metrics > * {
+    :host-context([data-surfaces='rules']) .metrics > * {
       border: 0;
       border-left: 1px solid var(--text);
       align-items: flex-start;
       padding: 4px 18px;
     }
-    :host-context([data-theme='carnet']) .metrics > :first-child {
+    :host-context([data-surfaces='rules']) .metrics > :first-child {
       border-left: 0;
       padding-left: 0;
     }
-    :host-context([data-theme='carnet']) .controls {
+    :host-context([data-surfaces='rules']) .controls {
       border-top: 3px solid var(--text);
       padding-top: 10px;
     }

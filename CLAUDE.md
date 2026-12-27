@@ -12,11 +12,17 @@
   En ajoutant une séance : la noter, puis vérifier le test ; recalibrer l'algorithme seulement si besoin.
 - Identifiants de séances stables : ils serviront aux programmes de plusieurs séances.
 - Interface : aussi utilisable sur téléphone (portrait et paysage).
-- Thèmes (styles.scss, liste `THEMES` dans data.service.ts) : borne (sombre, par défaut), carnet (Road
-  book), galet, velodrome, dossard, topo, choisis dans les réglages. Couleurs ET formes passent par les
-  variables CSS (--radius, --radius-btn, --clip, --cap-size, --fig-scale, --off…) : aucune couleur ni
-  forme en dur dans les écrans (sauf pentes et zones). Vérifier chaque écran dans les six thèmes, sur
-  tablette et téléphone. Polices incluses (@fontsource), pas de réseau. Pas de suites « A · B · C ».
+- Thèmes : format JSON `gruppetto-theme` (core/themes.ts, doc docs/format-theme.md). Les six thèmes livrés
+  (borne par défaut, carnet = Road book, galet, velodrome, dossard, topo) sont des JSON (core/themes-builtin.ts)
+  et l'appli construit tous les thèmes depuis le JSON : variables CSS posées sur <html> + attributs data-*
+  pour les options (surfaces, buttons, press, spacing, sign, signCap, signDecor, grade, profile). Jamais de
+  `[data-theme='…']` ni de `theme() === '…'` : toute particularité devient une option du format (et du
+  gabarit d'écran test, core/theme-preview.ts, et du prompt, core/theme-prompt.ts ; tests dédiés). Aucune
+  couleur ni forme en dur dans les écrans (sauf pentes et zones). Modifier un thème livré : vérifier
+  themes-reference.json et les captures. Vérifier chaque écran dans les six thèmes, sur tablette et
+  téléphone. Polices incluses (@fontsource), pas de réseau. Pas de suites « A · B · C ».
+- Thèmes importés (fonction Pro, `proUnlocked` dans data.service.ts, ouvert à tous en attendant l'achat
+  intégré) : réglage `customThemes`, validés à l'import (contraste, valeurs bornées, pas de CSS libre).
 - Séances perso : format interne `CustomWorkoutDoc` versionné (core/custom-workouts.ts), blocs palier /
   progression / répétitions, notées automatiquement ; l'import de fichiers devra produire ce même format.
   Les séances livrées restent en lecture seule.

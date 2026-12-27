@@ -104,14 +104,10 @@ interface Slice {
 })
 export class ElevationProfile {
   private readonly data = inject(DataService);
-  /** Style de profil selon le thème : couleurs de pente, hachures, deux tons ou teintes d'altitude. */
-  readonly mode = computed(() => {
-    const t = this.data.theme();
-    if (t === 'carnet') return 'hatch';
-    if (t === 'galet' || t === 'velodrome') return 'twotone';
-    if (t === 'topo') return 'hypso';
-    return 'ski';
-  });
+  /** Style imposé (aperçu d'un thème importé) ; sinon celui du thème en cours. */
+  readonly profileStyle = input<string | null>(null);
+  /** Style de profil du thème : couleurs de pente (ski), hachures, deux tons ou teintes d'altitude. */
+  readonly mode = computed(() => this.profileStyle() ?? this.data.themeResolved().style.profile);
   private readonly uid = nextId++;
   readonly hatchId = `hachures-${this.uid}`;
   readonly hatchFill = `url(#${this.hatchId})`;

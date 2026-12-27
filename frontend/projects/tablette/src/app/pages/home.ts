@@ -189,22 +189,22 @@ import { I18nService } from '../services/i18n.service';
     .tile:active {
       filter: brightness(1.15);
     }
-    :host-context([data-theme='carnet']) .tile {
+    :host-context([data-surfaces='rules']) .tile {
       background: transparent;
       border-bottom: 1px solid var(--line);
       padding: 18px 0;
     }
-    :host-context([data-theme='carnet']) .tile:active {
+    :host-context([data-surfaces='rules']) .tile:active {
       filter: none;
       background: var(--panel-2);
     }
-    :host-context([data-theme='carnet']) .ftp {
+    :host-context([data-surfaces='rules']) .ftp {
       border: 0;
       border-right: 1px solid var(--text);
       padding: 0 24px 0 0;
     }
     @media (max-width: 700px) {
-      :host-context([data-theme='carnet']) .ftp {
+      :host-context([data-surfaces='rules']) .ftp {
         border-right: 0;
         border-top: 3px solid var(--text);
         padding: 14px 0 0;
@@ -224,7 +224,7 @@ import { I18nService } from '../services/i18n.service';
       background: var(--sign);
       color: var(--sign-ink);
     }
-    :host-context([data-theme='carnet']) .next-card {
+    :host-context([data-surfaces='rules']) .next-card {
       border-top: 3px solid var(--text);
       border-bottom: 3px solid var(--text);
       background: transparent;
@@ -249,7 +249,7 @@ import { I18nService } from '../services/i18n.service';
       min-height: 70px;
       font-size: 22px;
     }
-    :host-context([data-theme='carnet']) .next-card .go {
+    :host-context([data-surfaces='rules']) .next-card .go {
       background: var(--accent);
       border-color: var(--accent);
       color: var(--accent-ink);
