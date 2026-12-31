@@ -37,6 +37,9 @@ import { I18nService } from '../services/i18n.service';
 
         <section class="panel">
           <app-elevation-profile [course]="c" [height]="profileHeight()" />
+          @if (c.source) {
+            <p class="muted small">{{ t('Profil tiré de la trace GPS : {a}.', { a: t(c.source) }) }}</p>
+          }
           @if (c.reconstructed) {
             <p class="muted small">
               {{ t('Profil reconstitué à partir des données publiques {a}', { a: c.kind === 'chrono' ? t('du parcours') : t('de la montée') }) }}
@@ -48,13 +51,22 @@ import { I18nService } from '../services/i18n.service';
         @if (c.winner; as w) {
           <section class="panel winner">
             <div>
-              <div class="muted">{{ t('Temps du vainqueur, {a}', { a: t(c.event) }) }}</div>
+              <div class="muted">
+                {{ c.kind === 'triathlon' ? t('Temps vélo du vainqueur, {a}', { a: t(c.event) }) : t('Temps du vainqueur, {a}', { a: t(c.event) }) }}
+              </div>
               <div class="wtime"><b class="num">{{ fmt(w.timeSec) }}</b> {{ w.rider }}</div>
             </div>
             <span class="spacer"></span>
             <div class="muted num right">
               {{ t('{a} km/h de moyenne', { a: dec(stats().distanceM / w.timeSec * 3.6) }) }}<br />
-              <small>{{ t('sur un vélo de chrono, en position aérodynamique') }}</small>
+              @if (c.kind === 'triathlon') {
+                <small>{{ t('sur un vélo de triathlon, après 3,8 km de natation') }}</small>
+              } @else {
+                <small>{{ t('sur un vélo de chrono, en position aérodynamique') }}</small>
+              }
+              @if (w.derived) {
+                <br /><small>{{ t('temps déduit de son temps total, moins la natation, les transitions et le marathon') }}</small>
+              }
             </div>
           </section>
         }

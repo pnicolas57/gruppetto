@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FAMOUS_CHRONOS, FAMOUS_CLIMBS, GENERATED_TYPES } from './courses';
+import { FAMOUS_CHRONOS, FAMOUS_CLIMBS, FAMOUS_TRIATHLONS, GENERATED_TYPES } from './courses';
 import { IMPORT_ERROR_MESSAGES } from './course-import';
 import { DIFFICULTY_LEVELS } from './difficulty';
 import { FEELINGS, formatDecimal } from './format';
@@ -57,7 +57,7 @@ function contentKeys(): Set<string> {
   // Libellés des séances perso (custom-workouts.ts, blocksToSegments).
   add('Palier {0} %', '{0} rpm', 'Effort {0}/{1}', 'Récupération', 'Progression', 'Échauffement', 'Retour au calme');
   PROGRAMS.forEach((p) => add(p.name, p.description));
-  for (const c of [...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS]) {
+  for (const c of [...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS, ...FAMOUS_TRIATHLONS]) {
     add(c.description);
     if (c.event) add(...labelKeys(c.event));
   }

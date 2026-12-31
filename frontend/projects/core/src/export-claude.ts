@@ -49,7 +49,9 @@ export function exportSessionForClaude(s: Session, ctx: ExportContext): string {
     if (ref?.winner) {
       const w = ref.winner;
       lines.push(
-        tr('Temps du vainqueur : {t} ({rider}, {event})', { t: dur(w.timeSec), rider: w.rider, event: tr(ref.event) }) +
+        (ref.kind === 'triathlon'
+          ? tr('Temps vélo du vainqueur : {t} ({rider}, {event})', { t: dur(w.timeSec), rider: w.rider, event: tr(ref.event) })
+          : tr('Temps du vainqueur : {t} ({rider}, {event})', { t: dur(w.timeSec), rider: w.rider, event: tr(ref.event) })) +
           (c.completed && c.timeSec !== null
             ? tr(', écart : +{gap}', { gap: dur(Math.max(0, c.timeSec - w.timeSec)) })
             : ''),

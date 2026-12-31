@@ -11,6 +11,7 @@ import {
   courseRecords,
   courseTitle,
   FAMOUS_CHRONOS,
+  FAMOUS_TRIATHLONS,
   CourseImportError,
   buildProfile,
   customToCourse,
@@ -623,6 +624,35 @@ describe('records des circuits', () => {
     expect(text).toContain('Meilleur temps sur ce circuit : 1:03:20 (2 passages terminés)');
     const rec = exportSessionForClaude(sessions[1], { previousWeek: [], ftp30DaysAgo: null, courseBest: { timeSec: 3800, count: 2 } });
     expect(rec).toContain('Nouveau record sur ce circuit');
+  });
+});
+
+describe('triathlons célèbres', () => {
+  it("reprend la trace officielle de l'IRONMAN des Sables-d'Olonne", () => {
+    expect(FAMOUS_TRIATHLONS.map((c) => c.id)).toEqual(['ironman-sables-olonne-2025']);
+    const c = findCourse('ironman-sables-olonne-2025')!;
+    const st = courseStats(c);
+    expect(c.kind).toBe('triathlon');
+    expect(c.reconstructed).toBeFalsy();
+    expect(c.source).toBeTruthy();
+    expect(st.distanceM).toBe(177896);
+    expect(st.gainM).toBeGreaterThan(850);
+    expect(st.gainM).toBeLessThan(1000);
+    expect(st.topEle).toBeGreaterThan(60);
+    expect(st.topEle).toBeLessThan(80);
+    expect(st.maxGrade).toBeLessThan(10);
+    // Boucle : départ et arrivée au Remblai, au bord de la mer.
+    expect(c.points[0].ele).toBeLessThan(5);
+    expect(c.points.at(-1)!.ele).toBeLessThan(5);
+    expect(c.points.every((p, i) => i === 0 || p.d > c.points[i - 1].d)).toBe(true);
+    // Temps vélo d'Alexandre Caille déduit de 8 h 12 min 50 s (natation 56:17, T1 4:11, T2 2:46, marathon 2:51:11).
+    const total = 8 * 3600 + 12 * 60 + 50;
+    const others = 56 * 60 + 17 + 4 * 60 + 11 + 2 * 60 + 46 + 2 * 3600 + 51 * 60 + 11;
+    expect(c.winner).toEqual({ rider: 'Alexandre Caille', timeSec: total - others, derived: true });
+    const kmh = (st.distanceM / c.winner!.timeSec) * 3.6;
+    expect(kmh).toBeGreaterThan(38);
+    expect(kmh).toBeLessThan(45);
+    expect(courseTitle(c)).toBe("IRONMAN Les Sables-d'Olonne (IRONMAN 2025)");
   });
 });
 

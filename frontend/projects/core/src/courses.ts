@@ -1,13 +1,14 @@
 import { Session } from './model';
 import { advance, riderModel } from './physics';
 import { _t, tr } from './i18n';
+import { IMSO_2025_ELE_DM, IMSO_2025_LENGTH_M, IMSO_2025_STEP_M } from './courses-imso-2025';
 
 /**
  * Circuits avec relief, joués en mode simulation : la pente est envoyée au home trainer et la vitesse
  * est calculée à partir de la puissance. Un circuit est un profil (distance, altitude) échantillonné.
  */
 
-export type CourseKind = 'celebre' | 'chrono' | 'genere' | 'perso';
+export type CourseKind = 'celebre' | 'chrono' | 'triathlon' | 'genere' | 'perso';
 export type GeneratedType = 'plat' | 'vallonne' | 'montagne' | 'col';
 
 export interface ProfilePoint {
@@ -27,15 +28,19 @@ export interface Course {
   kind: CourseKind;
   /** Profil reconstitué à partir de données publiques (pas une trace GPS). */
   reconstructed?: boolean;
-  /** Contre-la-montre célèbres : épreuve (« Tour de France 1989 ») et temps du vainqueur. */
+  /** Contre-la-montre et triathlons célèbres : épreuve (« Tour de France 1989 ») et temps du vainqueur. */
   event?: string;
   winner?: CourseWinner;
+  /** Profil tiré d'une trace GPS : origine de la trace, affichée sur la fiche. */
+  source?: string;
   points: ProfilePoint[];
 }
 
 export interface CourseWinner {
   rider: string;
   timeSec: number;
+  /** Temps vélo déduit du temps total moins natation, transitions et course à pied (triathlons). */
+  derived?: boolean;
 }
 
 export interface CourseStats {
@@ -623,6 +628,27 @@ export function generateCourse(spec: GeneratedSpec): Course {
   };
 }
 
+/** Profil stocké en altitudes (dm) tous les `step` m ; le dernier point est à `lengthM`. */
+function profileFromElevations(csv: string, step: number, lengthM: number): ProfilePoint[] {
+  const ele = csv.split(',').map((v) => Number(v) / 10);
+  return ele.map((e, i) => ({ d: i === ele.length - 1 ? lengthM : i * step, ele: e }));
+}
+
+/** Triathlons célèbres : parcours vélo tirés de traces GPS officielles. */
+export const FAMOUS_TRIATHLONS: readonly Course[] = [
+  {
+    id: 'ironman-sables-olonne-2025',
+    name: "IRONMAN Les Sables-d'Olonne",
+    event: 'IRONMAN 2025',
+    description:
+      "Le vélo du premier IRONMAN des Sables-d'Olonne (22 juin 2025) : départ du Remblai, la forêt d'Olonne et les marais, puis le bocage vendéen avec une boucle intérieure parcourue deux fois. Pas de col, mais une suite de petites bosses et de relances, souvent face au vent.",
+    kind: 'triathlon',
+    source: _t('Trace officielle du parcours vélo 2025, publiée par IRONMAN France'),
+    winner: { rider: 'Alexandre Caille', timeSec: 4 * 3600 + 18 * 60 + 25, derived: true },
+    points: profileFromElevations(IMSO_2025_ELE_DM, IMSO_2025_STEP_M, IMSO_2025_LENGTH_M),
+  },
+];
+
 /** Nom complet d'un circuit : « Col du Tourmalet par Luz-Saint-Sauveur ». */
 export function courseTitle(c: Course): string {
   if (c.from) return tr('{name} par {from}', { name: tr(c.name), from: tr(c.from) });
@@ -632,7 +658,7 @@ export function courseTitle(c: Course): string {
 
 /** Circuit par identifiant : montée célèbre ou code de circuit généré. */
 export function findCourse(id: string): Course | undefined {
-  const famous = FAMOUS_CLIMBS.find((c) => c.id === id) ?? FAMOUS_CHRONOS.find((c) => c.id === id);
+  const famous = [...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS, ...FAMOUS_TRIATHLONS].find((c) => c.id === id);
   if (famous) return famous;
   const spec = parseCourseCode(id);
   return spec ? generateCourse(spec) : undefined;
@@ -640,15 +666,14 @@ export function findCourse(id: string): Course | undefined {
 
 // --- Temps et records ---
 
-
-/** Temps estimé (s) pour boucler un circuit à puissance constante. */
+/** Temps estimé (s) pour boucler un circuit à puissance constante (12 h au plus : un IRONMAN à faible puissance). */
 export function estimateCourseTime(c: Course, watts: number, riderKg: number | null): number {
   const m = riderModel(riderKg);
   const len = courseLength(c);
   let v = 0;
   let d = 0;
   let t = 0;
-  while (d < len && t < 6 * 3600) {
+  while (d < len && t < 12 * 3600) {
     const r = advance(v, watts, gradeAt(c, d), m);
     v = r.speed;
     d += r.distance;

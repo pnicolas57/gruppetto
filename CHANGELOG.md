@@ -3,6 +3,17 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — triathlons célèbres : IRONMAN des Sables-d'Olonne
+
+- Nouvelle rubrique « Triathlons » dans Circuits, avec le parcours vélo de l'IRONMAN Les Sables-d'Olonne-Vendée 2025 :
+  177,9 km et 925 m de D+.
+- Le profil vient de la trace officielle publiée par IRONMAN France : altitude lissée tous les 50 m, comme à l'import.
+  Ce n'est pas un profil reconstitué.
+- Temps de référence : le temps vélo du vainqueur, Alexandre Caille, en 4:18:25. Il est déduit de son temps total
+  moins la natation, les transitions et le marathon, et c'est indiqué sur la fiche. L'écart avec ce temps s'affiche
+  sur le bilan et dans l'export pour Claude.
+- Le temps estimé d'un circuit va maintenant jusqu'à 12 h, au lieu de 6 h.
+
 ## 0.9 — thèmes créés avec une IA (Pro)
 
 - Réglages → Apparence → « Créer un thème avec une IA » :

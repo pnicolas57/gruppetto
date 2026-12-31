@@ -5,6 +5,7 @@ import {
   Course,
   CourseStats,
   FAMOUS_CHRONOS,
+  FAMOUS_TRIATHLONS,
   FAMOUS_CLIMBS,
   GENERATED_TYPES,
   GeneratedType,
@@ -80,6 +81,13 @@ const LEVELS = [
       <h2>{{ t('Contre-la-montre célèbres') }}</h2>
       <div class="list">
         @for (c of chronos(); track c.course.id) {
+          <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
+        }
+      </div>
+
+      <h2>{{ t('Triathlons') }}</h2>
+      <div class="list">
+        @for (c of triathlons(); track c.course.id) {
           <ng-container *ngTemplateOutlet="card; context: { $implicit: c }" />
         }
       </div>
@@ -346,13 +354,14 @@ export class CircuitsPage implements OnInit {
 
   readonly famous = computed(() => FAMOUS_CLIMBS.map((c) => this.card(c)));
   readonly chronos = computed(() => FAMOUS_CHRONOS.map((c) => this.card(c)));
+  readonly triathlons = computed(() => FAMOUS_TRIATHLONS.map((c) => this.card(c)));
   readonly mine = computed(() => this.data.customCourses().map((c) => this.card(c)));
   readonly preview = computed(() =>
     this.card(generateCourse({ type: this.type(), level: this.level(), seed: this.seed() })),
   );
   readonly ridden = computed(() =>
     ridenCourseIds(this.sessions())
-      .filter((id) => ![...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS].some((c) => c.id === id) && !id.startsWith('perso-'))
+      .filter((id) => ![...FAMOUS_CLIMBS, ...FAMOUS_CHRONOS, ...FAMOUS_TRIATHLONS].some((c) => c.id === id) && !id.startsWith('perso-'))
       .map((id) => findCourse(id))
       .filter((c): c is Course => !!c)
       .map((c) => this.card(c)),

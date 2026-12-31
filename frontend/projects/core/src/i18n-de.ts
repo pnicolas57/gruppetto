@@ -724,4 +724,13 @@ export const DE: Record<string, string> = {
   "« swatches » doit être une liste de trois couleurs.": "„swatches“ muss eine Liste mit drei Farben sein.",
   "Écran d’effort": "Belastungsbildschirm",
   "Écran test du thème": "Testbildschirm des Themes",
+  "Profil tiré de la trace GPS : {a}.": "Profil aus dem GPS-Track: {a}.",
+  "Temps vélo du vainqueur : {t} ({rider}, {event})": "Radzeit des Siegers: {t} ({rider}, {event})",
+  "Temps vélo du vainqueur, {a}": "Radzeit des Siegers, {a}",
+  "Trace officielle du parcours vélo 2025, publiée par IRONMAN France": "offizieller Track der Radstrecke 2025, veröffentlicht von IRONMAN France",
+  "Triathlons": "Triathlons",
+  "sur un vélo de triathlon, après 3,8 km de natation": "auf einem Triathlonrad, nach 3,8 km Schwimmen",
+  "temps déduit de son temps total, moins la natation, les transitions et le marathon": "aus seiner Gesamtzeit abgeleitet, abzüglich Schwimmen, Wechseln und Marathon",
+  "IRONMAN {0}": "IRONMAN {0}",
+  "Le vélo du premier IRONMAN des Sables-d'Olonne (22 juin 2025) : départ du Remblai, la forêt d'Olonne et les marais, puis le bocage vendéen avec une boucle intérieure parcourue deux fois. Pas de col, mais une suite de petites bosses et de relances, souvent face au vent.": "Die Radstrecke des ersten IRONMAN Les Sables-d'Olonne (22. Juni 2025): Start an der Strandpromenade Remblai, der Wald von Olonne und die Marschen, dann das Heckenland der Vendée mit einer inneren Runde, die zweimal gefahren wird. Kein Pass, aber eine Folge kurzer Anstiege und Antritte, oft gegen den Wind.",
 };
