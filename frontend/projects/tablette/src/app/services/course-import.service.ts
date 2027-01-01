@@ -9,7 +9,8 @@ import { newId } from './storage';
 /** Fichier reçu d'une autre appli (« Ouvrir avec Gruppetto »), lu par le plugin natif IncomingFilePlugin.java. */
 interface IncomingFile {
   name: string;
-  text: string;
+  /** Contenu du fichier en base64 (les FIT sont binaires). */
+  data: string;
 }
 
 interface IncomingFilePlugin {
@@ -19,10 +20,26 @@ interface IncomingFilePlugin {
 
 const IncomingFile = registerPlugin<IncomingFilePlugin>('IncomingFile');
 
+/** Octets d'un contenu base64. */
+function fromBase64(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+const isGzip = (b: Uint8Array) => b.length > 2 && b[0] === 0x1f && b[1] === 0x8b;
+
+/** Décompresse un fichier .gz (les fichiers d'origine de Strava sont souvent en .fit.gz). */
+async function gunzip(b: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([b as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
 /** Taille maximale d'un fichier de circuit (un GPX de 400 km pèse rarement plus de 15 Mo). */
 const MAX_BYTES = 25 * 1024 * 1024;
 
-/** Import de circuits depuis un fichier GPX ou TCX : lecture, aperçu, puis enregistrement. */
+/** Import de circuits depuis un fichier GPX, TCX ou FIT : lecture, aperçu, puis enregistrement. */
 @Injectable({ providedIn: 'root' })
 export class CourseImportService {
   private readonly data = inject(DataService);
@@ -37,9 +54,9 @@ export class CourseImportService {
   async listenIncoming(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return;
     try {
-      await IncomingFile.addListener('file', (f) => void this.fromText(f.text, f.name));
+      await IncomingFile.addListener('file', (f) => void this.fromBytes(fromBase64(f.data), f.name));
       const { file } = await IncomingFile.take();
-      if (file) await this.fromText(file.text, file.name);
+      if (file) await this.fromBytes(fromBase64(file.data), file.name);
     } catch (e) {
       this.log.warn(`Réception de fichier indisponible : ${String(e)}`);
     }
@@ -50,13 +67,15 @@ export class CourseImportService {
       this.fail(tr('Ce fichier est trop volumineux pour un circuit (plus de 25 Mo).'));
       return;
     }
-    await this.fromText(await file.text(), file.name);
+    await this.fromBytes(new Uint8Array(await file.arrayBuffer()), file.name);
   }
 
-  async fromText(text: string, fileName: string): Promise<void> {
+  /** Fichier GPX, TCX ou FIT, éventuellement compressé en .gz (export d'archive Strava). */
+  async fromBytes(raw: Uint8Array, fileName: string): Promise<void> {
     this.error.set(null);
     try {
-      const doc = importCourseFile(text, fileName || 'circuit.gpx', `perso-${newId()}`);
+      const bytes = isGzip(raw) ? await gunzip(raw) : raw;
+      const doc = importCourseFile(bytes, fileName || 'circuit.gpx', `perso-${newId()}`);
       this.pending.set(doc);
       this.log.info(`Circuit lu : ${fileName}, ${doc.points.length} points de profil`);
     } catch (e) {

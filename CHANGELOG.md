@@ -3,6 +3,17 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — import de circuits au format FIT
+
+- Circuits → Importer un circuit accepte maintenant les fichiers **FIT**, en plus des GPX et TCX. Ils viennent de
+  Garmin, Wahoo, Komoot, ou du fichier d'origine d'une sortie Strava.
+- Les fichiers compressés en **.gz** sont aussi acceptés (par exemple un .fit.gz ou un .gpx.gz tiré d'une archive
+  Strava).
+- « Ouvrir avec Gruppetto » fonctionne aussi avec les fichiers FIT.
+- Lecteur FIT écrit pour Gruppetto, sans bibliothèque extérieure : tracé, altitude et nom du parcours.
+- Une sortie sans position GPS, comme une sortie sur home trainer, est refusée avec un message clair.
+- Le sélecteur de fichier n'est plus limité aux extensions GPX et TCX.
+
 ## 0.9 — triathlons célèbres : IRONMAN des Sables-d'Olonne
 
 - Nouvelle rubrique « Triathlons » dans Circuits, avec le parcours vélo de l'IRONMAN Les Sables-d'Olonne-Vendée 2025 :

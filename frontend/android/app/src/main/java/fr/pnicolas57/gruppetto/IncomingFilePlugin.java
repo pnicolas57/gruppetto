@@ -7,6 +7,7 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.OpenableColumns;
+import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -14,7 +15,6 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 
 /**
  * « Ouvrir avec Gruppetto » : lit le fichier de parcours (GPX, TCX) reçu d'une autre appli et le transmet
@@ -85,7 +85,8 @@ public class IncomingFilePlugin extends Plugin {
             }
             JSObject file = new JSObject();
             file.put("name", name);
-            file.put("text", new String(out.toByteArray(), StandardCharsets.UTF_8));
+            // En base64 : les fichiers FIT sont binaires (l'appli reconnaît le format au contenu).
+            file.put("data", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP));
             return file;
         } catch (Exception e) {
             return null;

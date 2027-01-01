@@ -1,11 +1,12 @@
 /**
- * Import de circuits depuis un fichier extérieur (GPX ou TCX) : lecture du tracé, distances, altitude
+ * Import de circuits depuis un fichier extérieur (GPX, TCX ou FIT) : lecture du tracé, distances, altitude
  * lissée, puis profil au même format que les autres circuits. Sans DOM, pour être testé avec Vitest.
  */
+import { FitError, isFitFile, parseFitFile } from './course-fit';
 import { Course, ProfilePoint } from './courses';
 import { tr } from './i18n';
 
-export type TrackFormat = 'gpx' | 'tcx';
+export type TrackFormat = 'gpx' | 'tcx' | 'fit';
 
 export interface TrackPoint {
   lat: number;
@@ -33,13 +34,19 @@ export interface CustomCourseDoc {
 
 export type ImportError =
   | 'format-inconnu'
+  | 'fit-abime'
+  | 'sans-gps'
   | 'aucun-point'
   | 'sans-altitude'
   | 'trop-court'
   | 'trop-long';
 
 export const IMPORT_ERROR_MESSAGES: Record<ImportError, string> = {
-  'format-inconnu': "Ce fichier n'est ni un GPX ni un TCX. Exporte ton parcours au format GPX depuis ton appli ou ton site.",
+  'format-inconnu':
+    "Ce fichier n'est ni un GPX, ni un TCX, ni un FIT. Exporte ton parcours au format GPX depuis ton appli ou ton site.",
+  'fit-abime': 'Ce fichier FIT est abîmé ou incomplet. Exporte-le à nouveau depuis ton appli ou ton compteur.',
+  'sans-gps':
+    "Ce fichier FIT ne contient aucune position GPS : c'est sans doute une sortie sur home trainer. Prends plutôt le parcours ou une sortie en extérieur.",
   'aucun-point': "Ce fichier ne contient aucun tracé. Vérifie qu'il s'agit bien d'un parcours (trace ou itinéraire).",
   'sans-altitude':
     "Ce tracé n'a pas d'altitude, impossible d'en calculer les pentes. Exporte-le depuis une appli qui ajoute l'altitude (Komoot, Strava, Garmin Connect…).",
@@ -195,16 +202,30 @@ export function buildProfile(points: TrackPoint[]): ProfilePoint[] {
   return smooth.map((e, k) => ({ d: Math.round(k * spacing), ele: Math.round(e * 10) / 10 }));
 }
 
-/** Nom proposé : celui du fichier GPX/TCX, sinon le nom du fichier sans extension. */
+/** Nom proposé : celui du parcours dans le fichier (GPX, TCX, FIT), sinon le nom du fichier sans extension. */
 export function suggestName(track: ParsedTrack, fileName: string): string {
-  const fromFile = fileName.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+  const fromFile = fileName.replace(/(\.fit)?\.gz$/i, '').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
   const name = (track.name ?? fromFile) || 'Mon circuit';
   return name.slice(0, 60);
 }
 
-export function importCourseFile(text: string, fileName: string, id: string, now = new Date()): CustomCourseDoc {
-  const track = parseTrackFile(text);
-  if (!track.points.length) throw new CourseImportError('aucun-point');
+/** Lit un fichier de circuit quel que soit son format : FIT (binaire), sinon GPX ou TCX (texte UTF-8). */
+export function parseTrackData(data: string | Uint8Array): ParsedTrack {
+  if (typeof data === 'string') return parseTrackFile(data);
+  if (isFitFile(data)) {
+    try {
+      return parseFitFile(data);
+    } catch (e) {
+      if (e instanceof FitError) throw new CourseImportError('fit-abime');
+      throw e;
+    }
+  }
+  return parseTrackFile(new TextDecoder('utf-8').decode(data));
+}
+
+export function importCourseFile(data: string | Uint8Array, fileName: string, id: string, now = new Date()): CustomCourseDoc {
+  const track = parseTrackData(data);
+  if (!track.points.length) throw new CourseImportError(track.format === 'fit' ? 'sans-gps' : 'aucun-point');
   return {
     format: 1,
     id,

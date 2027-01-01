@@ -56,7 +56,7 @@ const LEVELS = [
         <span class="spacer"></span>
         <label class="btn primary pick">
           {{ t('Importer un circuit') }}
-          <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
+          <input type="file" (change)="pick($event)" />
         </label>
       </div>
       @if (mine().length) {
@@ -67,7 +67,7 @@ const LEVELS = [
         </div>
       } @else {
         <p class="muted empty">
-          {{ t('Importe tes propres parcours depuis un fichier GPX ou TCX (Komoot, Strava, Garmin…). Tu peux aussi ouvrir un fichier .gpx depuis une autre appli avec « Ouvrir avec Gruppetto ».') }}
+          {{ t('Importe tes propres parcours depuis un fichier GPX, TCX ou FIT (Komoot, Strava, Garmin, Wahoo…). Tu peux aussi ouvrir un de ces fichiers depuis une autre appli avec « Ouvrir avec Gruppetto ».') }}
         </p>
       }
 

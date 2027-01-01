@@ -8,6 +8,7 @@ export * from './programs';
 export * from './physics';
 export * from './courses';
 export * from './course-import';
+export * from './course-fit';
 export * from './player';
 export * from './ftp-test';
 export * from './ftms';

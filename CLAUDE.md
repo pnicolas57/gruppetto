@@ -38,9 +38,11 @@
   Triathlons célèbres (`FAMOUS_TRIATHLONS`, type `triathlon`) : profil tiré d'une trace GPS officielle (champ
   `source`), stocké en altitudes tous les 50 m (core/courses-imso-2025.ts), temps vélo du vainqueur (`derived`
   s'il est déduit des autres temps) ; test dédié.
-- Circuits importés (core/course-import.ts) : GPX et TCX lus sans DOM, altitude lissée, format interne
+- Circuits importés (core/course-import.ts, core/course-fit.ts) : GPX, TCX et FIT (lecteur FIT maison, messages
+  record et course seulement ; .gz décompressé dans l'appli), lus sans DOM, altitude lissée, format interne
   `CustomCourseDoc` versionné (profil tous les 50 m), identifiants `perso-…`, table custom_courses et
-  sauvegarde. « Ouvrir avec » Android : IncomingFilePlugin.java + filtres d'intent du manifeste.
+  sauvegarde. « Ouvrir avec » Android : IncomingFilePlugin.java (contenu transmis en base64) + filtres
+  d'intent du manifeste.
 - Multilingue (core/i18n.ts) : français, anglais, allemand. Le texte français sert de clé : t('…') dans les
   écrans, tr('…') dans la librairie, _t('…') pour un texte affiché plus tard. Paramètres {nom} ; les nombres
   d'un texte sans traduction exacte sont cherchés comme modèle {0}, {1}… Chaque nouveau texte (écran,

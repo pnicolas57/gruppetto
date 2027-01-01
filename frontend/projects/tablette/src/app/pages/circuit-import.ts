@@ -20,7 +20,7 @@ import { I18nService } from '../services/i18n.service';
           <div class="row">
             <label class="btn primary pick">
               {{ t('Choisir un autre fichier') }}
-              <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
+              <input type="file" (change)="pick($event)" />
             </label>
             <button class="btn ghost" (click)="importer.cancel()">{{ t('Retour aux circuits') }}</button>
           </div>
@@ -60,10 +60,10 @@ import { I18nService } from '../services/i18n.service';
         </div>
       } @else {
         <section class="panel grid">
-          <p>{{ t('Choisis un fichier GPX ou TCX exporté depuis ton appli ou ton site de parcours (Komoot, Strava, Garmin…).') }}</p>
+          <p>{{ t('Choisis un fichier GPX, TCX ou FIT exporté depuis ton appli, ton site de parcours ou ton compteur (Komoot, Strava, Garmin, Wahoo…).') }}</p>
           <label class="btn primary pick">
             {{ t('Choisir un fichier') }}
-            <input type="file" accept=".gpx,.tcx,application/gpx+xml,application/xml,text/xml" (change)="pick($event)" />
+            <input type="file" (change)="pick($event)" />
           </label>
         </section>
       }
