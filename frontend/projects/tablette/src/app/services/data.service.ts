@@ -147,6 +147,14 @@ export class DataService {
   readonly feltPct = signal(100);
   /** Apparence : identifiant du thème choisi (livré ou importé). */
   readonly theme = signal<AppTheme>('borne');
+  /** Bips de décompte avant les changements d'intervalle (activés par défaut). */
+  readonly beeps = signal(true);
+
+  async setBeeps(on: boolean): Promise<void> {
+    this.beeps.set(on);
+    await this.storage.setSetting('beeps', on ? '1' : '0');
+  }
+
   /** Fonctions Pro débloquées. L'achat intégré n'existe pas encore : tout est ouvert en attendant. */
   readonly proUnlocked = signal(true);
   /** Thèmes importés (fonction Pro). */
@@ -208,6 +216,7 @@ export class DataService {
     this.applyTheme(this.themes().some((t) => t.id === s['theme']) ? s['theme'] : 'borne');
     this.i18n.init(s['lang']);
     this.claudeContext.set(s['claudeContext'] ?? '');
+    this.beeps.set(s['beeps'] !== '0');
     try {
       this.workoutFilters.set({ ...DEFAULT_WORKOUT_FILTERS, ...JSON.parse(s['workoutFilters'] ?? '{}') });
     } catch {

@@ -11,8 +11,8 @@ import {
   freeRideWorkout,
   nextAfterTest,
   segmentTarget,
-  workoutDuration,
-} from '@gruppetto/core';
+  workoutDuration, intervalBeep } from '@gruppetto/core';
+import { BeepService } from './beep.service';
 import { DataService } from './data.service';
 import { SensorsService } from './sensors.service';
 import { newId } from './storage';
@@ -30,6 +30,7 @@ export class PlayerService {
   private readonly data = inject(DataService);
   private readonly sensors = inject(SensorsService);
   private readonly router = inject(Router);
+  private readonly beeps = inject(BeepService);
 
   readonly workout = signal<Workout | null>(null);
   readonly status = signal<PlayerStatus>('idle');
@@ -79,6 +80,8 @@ export class PlayerService {
   /** @param programRef séance lancée depuis un programme (elle y sera cochée une fois faite). */
   async start(w: Workout, programRef?: SessionProgramRef): Promise<void> {
     if (this.active) return;
+    // Appelé depuis l'appui sur Démarrer : c'est le moment d'autoriser le son des bips.
+    if (this.data.beeps()) this.beeps.unlock();
     this.programRef = programRef;
     this.workout.set(w);
     this.ftp.set(this.data.ftp());
@@ -145,6 +148,7 @@ export class PlayerService {
     const cadence = this.sensors.cadence();
     const seg = this.segment();
     if (!seg) return;
+    const indexBefore = this.segIndex();
 
     this.buffer.push({
       t,
@@ -165,6 +169,7 @@ export class PlayerService {
       if (next >= seg.durationSec) {
         if (this.segIndex() + 1 >= w.segments.length) {
           this.elapsed.set(t + 1);
+          this.beep(intervalBeep(w, indexBefore, seg.durationSec, true, indexBefore));
           await this.finish();
           return;
         }
@@ -175,10 +180,16 @@ export class PlayerService {
       }
     }
     this.elapsed.set(t + 1);
+    const changed = this.segIndex() !== indexBefore;
+    this.beep(intervalBeep(w, this.segIndex(), this.segElapsed(), changed, indexBefore));
 
     // Protection ERG sous 40 rpm.
     if (this.guard.update(t, cadence)) this.ergReleased.set(this.guard.isReleased);
     this.applyTarget();
+  }
+
+  private beep(kind: ReturnType<typeof intervalBeep>): void {
+    if (kind && this.data.beeps()) this.beeps.play(kind);
   }
 
   private applyTarget(): void {

@@ -735,4 +735,11 @@ export const DE: Record<string, string> = {
   "Le vélo du premier IRONMAN des Sables-d'Olonne (22 juin 2025) : départ du Remblai, la forêt d'Olonne et les marais, puis le bocage vendéen avec une boucle intérieure parcourue deux fois. Pas de col, mais une suite de petites bosses et de relances, souvent face au vent.": "Die Radstrecke des ersten IRONMAN Les Sables-d'Olonne (22. Juni 2025): Start an der Strandpromenade Remblai, der Wald von Olonne und die Marschen, dann das Heckenland der Vendée mit einer inneren Runde, die zweimal gefahren wird. Kein Pass, aber eine Folge kurzer Anstiege und Antritte, oft gegen den Wind.",
   "Ce fichier FIT est abîmé ou incomplet. Exporte-le à nouveau depuis ton appli ou ton compteur.": "Diese FIT-Datei ist beschädigt oder unvollständig. Exportiere sie erneut aus deiner App oder deinem Radcomputer.",
   "Ce fichier FIT ne contient aucune position GPS : c'est sans doute une sortie sur home trainer. Prends plutôt le parcours ou une sortie en extérieur.": "Diese FIT-Datei enthält keine GPS-Position: Wahrscheinlich ist es eine Fahrt auf dem Rollentrainer. Nimm lieber die Route oder eine Fahrt draußen.",
+  "Bips activés": "Pieptöne an",
+  "Bips désactivés": "Pieptöne aus",
+  "Essayer": "Ausprobieren",
+  "Fichier FIT (Strava, Garmin)": "FIT-Datei (Strava, Garmin)",
+  "Sons": "Töne",
+  "Séance Gruppetto": "Gruppetto-Training",
+  "Un bip court à chaque seconde des 5 dernières secondes d’un intervalle, puis un bip long au changement. Le son suit le volume de la tablette.": "Ein kurzer Piepton in jeder der letzten 5 Sekunden eines Intervalls, dann ein langer Piepton beim Wechsel. Die Lautstärke folgt der des Tablets.",
 };

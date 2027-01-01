@@ -64,6 +64,23 @@ export class DeviceService {
     await Share.share({ title, files: [written.uri] });
   }
 
+  /** Enregistre un fichier binaire (FIT…) et ouvre le menu de partage ; téléchargement dans un navigateur. */
+  async shareFile(fileName: string, bytes: Uint8Array, mime: string, title: string): Promise<void> {
+    if (!this.native) {
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const written = await Filesystem.writeFile({ path: fileName, data: btoa(bin), directory: Directory.Cache });
+    await Share.share({ title, files: [written.uri] });
+  }
+
   /** Choisit un fichier JSON et renvoie son contenu (null si annulé). */
   async pickJson(): Promise<string | null> {
     if (!this.native) {

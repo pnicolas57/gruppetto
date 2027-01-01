@@ -735,4 +735,11 @@ export const EN: Record<string, string> = {
   "Le vélo du premier IRONMAN des Sables-d'Olonne (22 juin 2025) : départ du Remblai, la forêt d'Olonne et les marais, puis le bocage vendéen avec une boucle intérieure parcourue deux fois. Pas de col, mais une suite de petites bosses et de relances, souvent face au vent.": "The bike leg of the first IRONMAN Les Sables-d'Olonne (22 June 2025): start on the Remblai seafront, the Olonne forest and the marshes, then the Vendée countryside with an inner loop ridden twice. No pass, but a string of short rises and surges, often into the wind.",
   "Ce fichier FIT est abîmé ou incomplet. Exporte-le à nouveau depuis ton appli ou ton compteur.": "This FIT file is damaged or incomplete. Export it again from your app or bike computer.",
   "Ce fichier FIT ne contient aucune position GPS : c'est sans doute une sortie sur home trainer. Prends plutôt le parcours ou une sortie en extérieur.": "This FIT file contains no GPS position: it is probably an indoor trainer ride. Use the route or an outdoor ride instead.",
+  "Bips activés": "Beeps on",
+  "Bips désactivés": "Beeps off",
+  "Essayer": "Try",
+  "Fichier FIT (Strava, Garmin)": "FIT file (Strava, Garmin)",
+  "Sons": "Sounds",
+  "Séance Gruppetto": "Gruppetto workout",
+  "Un bip court à chaque seconde des 5 dernières secondes d’un intervalle, puis un bip long au changement. Le son suit le volume de la tablette.": "A short beep every second during the last 5 seconds of an interval, then a long beep at the change. The sound follows the tablet volume.",
 };

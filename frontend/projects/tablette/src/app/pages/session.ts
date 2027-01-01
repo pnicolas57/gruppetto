@@ -10,8 +10,7 @@ import {
   programCompletion,
   formatDateTime,
   formatDecimal,
-  formatDuration,
-} from '@gruppetto/core';
+  formatDuration, elevationAt, fitFileName, sessionToFit } from '@gruppetto/core';
 import { DataService } from '../services/data.service';
 import { DeviceService } from '../services/device.service';
 import { SessionChart } from '../shared/session-chart';
@@ -38,6 +37,7 @@ import { I18nService } from '../services/i18n.service';
           </div>
           <span class="spacer"></span>
           <button class="btn" (click)="copy()">{{ copied() ? t('Copié !') : t('Copier pour Claude') }}</button>
+          <button class="btn" (click)="exportFit()">{{ t('Fichier FIT (Strava, Garmin)') }}</button>
           @if (fin()) {
             <button class="btn primary" (click)="done()">{{ t('Terminer') }}</button>
           }
@@ -376,6 +376,16 @@ export class SessionPage implements OnInit {
   async applyFtp(ftp: number, type: 'rampe' | '20min'): Promise<void> {
     await this.data.setFtp(ftp, type);
     this.applied.set(true);
+  }
+
+  /** Fichier FIT de la séance, à importer sur Strava, Garmin Connect ou intervals.icu. */
+  async exportFit(): Promise<void> {
+    const s = this.session();
+    if (!s) return;
+    const points = this.points().length ? this.points() : await this.data.getPoints(s.id);
+    const course = s.course ? this.data.findAnyCourse(s.course.courseId) : undefined;
+    const bytes = sessionToFit(s, points, course ? { elevationAt: (d) => elevationAt(course, d) } : {});
+    await this.device.shareFile(fitFileName(s), bytes, 'application/vnd.ant.fit', this.t('Séance Gruppetto'));
   }
 
   async copy(): Promise<void> {

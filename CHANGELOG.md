@@ -3,6 +3,20 @@
 Depuis le 20/12/2026 : tout se développe dans la 0.9, sur `main`, sans tag de version avant la V1.
 Chaque push sur `main` publie un build 0.9.N (release « dev »).
 
+## 0.9 — bips avant les intervalles et export FIT des séances
+
+Idées du premier testeur.
+- **Bips** : un bip court à chaque seconde des 5 dernières secondes d'un intervalle, puis un bip long au changement
+  (séances et tests FTP).
+  - Test en rampe : seulement au début et à la fin de la rampe, pas à chaque palier.
+  - Réglages → Sons : activer ou désactiver (activés par défaut), et bouton « Essayer ».
+- **Fichier FIT de la séance** : bouton « Fichier FIT (Strava, Garmin) » sur le bilan et dans l'historique, avec le
+  menu de partage.
+  - Le fichier contient la puissance, la cadence et le cardio à chaque seconde, un tour par intervalle, et les
+    totaux (NP, TSS, IF, FTP).
+  - Pour un circuit, il ajoute la distance, la vitesse et l'altitude virtuelles (activité virtuelle).
+  - À importer sur le site Strava, sur Garmin Connect ou sur intervals.icu.
+
 ## 0.9 — import de circuits au format FIT
 
 - Circuits → Importer un circuit accepte maintenant les fichiers **FIT**, en plus des GPX et TCX. Ils viennent de

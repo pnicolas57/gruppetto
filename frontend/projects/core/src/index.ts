@@ -19,3 +19,5 @@ export * from './themes';
 export * from './themes-builtin';
 export * from './theme-preview';
 export * from './theme-prompt';
+export * from './beeps';
+export * from './fit-export';

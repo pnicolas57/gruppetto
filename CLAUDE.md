@@ -48,3 +48,7 @@
   d'un texte sans traduction exacte sont cherchés comme modèle {0}, {1}… Chaque nouveau texte (écran,
   séance, programme, circuit) reçoit sa traduction dans i18n-en.ts et i18n-de.ts (test dédié). Changer de
   langue recharge l'appli. Vérifier les mots allemands longs sur téléphone.
+- Bips de décompte (core/beeps.ts, services/beep.service.ts, Web Audio) : T−5 à T−1 puis bip long au
+  changement ; silencieux entre les paliers de la rampe et en sortie libre ; réglage `beeps`.
+- Export FIT des séances (core/fit-export.ts, encodeur maison avec CRC) : file_id, events, record à 1 Hz, un
+  lap par segment, session, activity ; vérifier tout changement avec le SDK officiel Garmin (garmin-fit-sdk).

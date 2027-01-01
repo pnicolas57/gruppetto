@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatDate, tr, LANGS, Lang, _t } from '@gruppetto/core';
+import { BeepService } from '../services/beep.service';
 import { DataService } from '../services/data.service';
 import { LogService } from '../services/log.service';
 import { DiagnosticsService } from '../services/diagnostics.service';
@@ -60,6 +61,17 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
                 <li class="num">{{ day(e.date) }} — <b>{{ e.ftp }} W</b> <span class="muted">({{ t(src(e.source)) }})</span></li>
               }
             </ul>
+          </div>
+        </section>
+
+        <section class="panel grid">
+          <h2>{{ t('Sons') }}</h2>
+          <p class="muted">{{ t('Un bip court à chaque seconde des 5 dernières secondes d’un intervalle, puis un bip long au changement. Le son suit le volume de la tablette.') }}</p>
+          <div class="row sound">
+            <button class="btn" [class.primary]="data.beeps()" [attr.aria-pressed]="data.beeps()" (click)="toggleBeeps()">
+              {{ data.beeps() ? t('Bips activés') : t('Bips désactivés') }}
+            </button>
+            <button class="btn ghost" (click)="testBeeps()">{{ t('Essayer') }}</button>
           </div>
         </section>
 
@@ -222,6 +234,9 @@ const SHUTDOWN_TIMEOUT_MS = 2000;
     .langs .btn {
       flex: 1 1 160px;
     }
+    .sound {
+      flex-wrap: wrap;
+    }
     .theme-actions {
       flex-wrap: wrap;
     }
@@ -325,6 +340,7 @@ export class SettingsPage {
   readonly i18n = inject(I18nService);
   readonly t = this.i18n.t;
   readonly data = inject(DataService);
+  private readonly beep = inject(BeepService);
   readonly themes = computed(() => this.data.themes());
   readonly themeCopied = signal(false);
   readonly confirmDelete = signal(false);
@@ -351,6 +367,17 @@ export class SettingsPage {
     }
     await this.data.setLang(lang);
     location.reload();
+  }
+
+  async toggleBeeps(): Promise<void> {
+    await this.data.setBeeps(!this.data.beeps());
+  }
+
+  /** Fait entendre le décompte : cinq bips courts puis le bip long. */
+  testBeeps(): void {
+    this.beep.unlock();
+    for (let i = 0; i < 5; i++) setTimeout(() => this.beep.play('short'), i * 1000);
+    setTimeout(() => this.beep.play('long'), 5000);
   }
 
   async copyTheme(): Promise<void> {
